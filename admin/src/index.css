@@ -1,0 +1,687 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Ink token: near-black in light mode, near-white in dark mode. Use ONLY
+     for text, hairlines and translucent tints (bg-primary/10) — never for
+     solid fills, which would flip black -> pure white between modes. */
+  --color-primary: #0a0a0a;
+  --color-primary-light: #262626;
+  --color-primary-dark: #000000;
+  /* Brand token: constant deep teal in BOTH modes (matches the public
+     site's theme color). Use for solid fills and active states so they
+     keep one identity instead of inverting. Pairs with white text. */
+  --color-brand: #0d5c55;
+  --color-brand-dark: #09453f;
+  --color-secondary: #f59e0b;
+  --color-secondary-light: #fbbf24;
+  --color-success: #10b981;
+  --color-danger: #ef4444;
+  --color-warning: #f59e0b;
+  --color-info: #06b6d4;
+  --color-dark: #1e293b;
+  --color-body: #64748b;
+  --color-bodydark: #cbd5e1;
+  --color-gray: #f1f5f9;
+  --color-graydark: #334155;
+  --color-whiten: #f8fafc;
+  --color-border: #e2e8f0;
+  --color-boxdark: #1e293b;
+  --color-boxdark-2: #0f172a;
+  --color-meta: #94a3b8;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-serif: 'Playfair Display', serif;
+}
+
+/* Dark mode overrides for better visibility.
+   Only the ink token (--color-primary) inverts — see the note in @theme.
+   Solid fills use --color-brand, which is intentionally not overridden. */
+.dark {
+  --color-primary: #fafafa;
+  --color-primary-light: #e5e5e5;
+  --color-body: #cbd5e1;
+  --color-meta: #cbd5e1;
+  --color-border: #334155;
+}
+
+/* Base layer: element defaults live here so Tailwind utilities
+   (utilities layer) always win over them. Previously these rules were
+   unlayered, and unlayered CSS beats layered CSS regardless of
+   specificity, so e.g. the input padding default silently overrode
+   padding utilities and the transition-property default overrode
+   transition utilities. */
+@layer base {
+/* Default text/bg colors. Without these, elements with no explicit
+   text color inherit the browser default (black) even in dark mode,
+   e.g. the inactive Manage Content page tabs rendered black-on-dark. */
+body {
+  color: var(--color-dark);
+  background-color: var(--color-whiten);
+}
+
+.dark body {
+  color: #e2e8f0;
+  background-color: var(--color-boxdark-2);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
+}
+
+/* Smooth transitions for interactive elements only */
+a,
+button,
+input,
+select,
+textarea {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow, opacity;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Form styles */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+input[type="tel"],
+input[type="url"],
+input[type="date"],
+select,
+textarea {
+  border-radius: 0.5rem;
+  border: 1px solid #e2e8f0;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  background-color: white;
+}
+
+input:hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  border-color: #cbd5e1;
+}
+
+.dark input:hover:not(:disabled),
+.dark select:hover:not(:disabled),
+.dark textarea:hover:not(:disabled) {
+  border-color: #475569;
+}
+
+.dark input[type="text"],
+.dark input[type="email"],
+.dark input[type="password"],
+.dark input[type="number"],
+.dark input[type="search"],
+.dark input[type="tel"],
+.dark input[type="url"],
+.dark input[type="date"],
+.dark select,
+.dark textarea {
+  border-color: #334155;
+  background-color: #1e293b;
+  color: #e2e8f0;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgb(128 128 128 / 0.18);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-primary);
+}
+} /* end @layer base */
+
+/* =========================================
+   SHARED UI PRIMITIVES
+   One source for cards, buttons, labels and
+   common interface messaging.
+   ========================================= */
+
+@layer components {
+/* Card shadows (in components layer so `shadow-*` utilities can override) */
+.shadow-card {
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+}
+
+.dark .shadow-card {
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.3), 0 1px 2px -1px rgb(0 0 0 / 0.3);
+}
+
+.card {
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background-color: #ffffff;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 16px 36px -28px rgb(15 23 42 / 0.24);
+}
+
+.dark .card {
+  border-color: var(--color-graydark);
+  background-color: var(--color-boxdark);
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.3),
+    0 20px 40px -30px rgb(0 0 0 / 0.6);
+}
+
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dark .card-header {
+  border-bottom-color: var(--color-graydark);
+}
+
+.card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--color-border);
+  background-color: rgb(248 250 252 / 0.6);
+}
+
+.dark .card-footer {
+  border-top-color: var(--color-graydark);
+  background-color: rgb(15 23 42 / 0.3);
+}
+
+.card-muted {
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background-color: rgb(248 250 252 / 0.65);
+}
+
+.dark .card-muted {
+  border-color: var(--color-graydark);
+  background-color: rgb(15 23 42 / 0.55);
+}
+
+.subcard {
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+}
+
+.dark .subcard {
+  border-color: var(--color-graydark);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.625rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Solid primary = brand teal in both modes (never the inverting ink
+   token), so the button keeps one identity instead of flipping
+   black -> pure white when dark mode is toggled. */
+.btn-primary {
+  border-color: var(--color-brand);
+  background-color: var(--color-brand);
+  color: #ffffff;
+  box-shadow: 0 8px 18px -12px rgb(9 69 63 / 0.55);
+}
+
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--color-brand-dark);
+  background-color: var(--color-brand-dark);
+}
+
+.dark .btn-primary {
+  box-shadow: 0 8px 18px -12px rgb(0 0 0 / 0.6);
+}
+
+.btn-secondary {
+  border-color: var(--color-border);
+  background-color: #ffffff;
+  color: var(--color-body);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: #cbd5e1;
+  background-color: var(--color-gray);
+  color: var(--color-dark);
+}
+
+.dark .btn-secondary {
+  border-color: var(--color-graydark);
+  background-color: var(--color-boxdark);
+  color: var(--color-body);
+}
+
+.dark .btn-secondary:hover:not(:disabled) {
+  border-color: #475569;
+  background-color: var(--color-boxdark-2);
+  color: #ffffff;
+}
+
+.btn-danger {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--color-danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: transparent;
+  background-color: #fef2f2;
+}
+
+.dark .btn-danger:hover:not(:disabled) {
+  background-color: rgb(127 29 29 / 0.22);
+}
+
+.btn-danger-solid {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger);
+  color: #ffffff;
+  box-shadow: 0 8px 18px -12px rgb(239 68 68 / 0.7);
+}
+
+.btn-danger-solid:hover:not(:disabled) {
+  border-color: #dc2626;
+  background-color: #dc2626;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  background-color: transparent;
+  color: var(--color-body);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background-color: var(--color-gray);
+  color: var(--color-dark);
+}
+
+.dark .btn-ghost:hover:not(:disabled) {
+  background-color: var(--color-boxdark-2);
+  color: #ffffff;
+}
+
+.btn-sm {
+  min-height: 2rem;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.btn-lg {
+  min-height: 2.75rem;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.9375rem;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  color: var(--color-bodydark);
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.icon-btn:hover {
+  background-color: var(--color-gray);
+  color: var(--color-primary);
+}
+
+.dark .icon-btn:hover {
+  background-color: var(--color-boxdark-2);
+  color: var(--color-primary);
+}
+
+.icon-btn-edit:hover {
+  border-color: #fde68a;
+  background-color: #fffbeb;
+  color: #d97706;
+}
+
+.dark .icon-btn-edit:hover {
+  border-color: rgb(146 64 14 / 0.5);
+  background-color: rgb(120 53 15 / 0.28);
+  color: #fbbf24;
+}
+
+.icon-btn-danger:hover {
+  border-color: #fecaca;
+  background-color: #fef2f2;
+  color: var(--color-danger);
+}
+
+.dark .icon-btn-danger:hover {
+  border-color: rgb(153 27 27 / 0.5);
+  background-color: rgb(127 29 29 / 0.28);
+  color: #f87171;
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+.dark .segmented {
+  border-color: var(--color-graydark);
+}
+
+.segmented-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.375rem;
+  color: var(--color-bodydark);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.segmented-btn:hover {
+  background-color: var(--color-gray);
+  color: var(--color-primary);
+}
+
+.dark .segmented-btn:hover {
+  background-color: var(--color-boxdark-2);
+}
+
+/* Active = brand teal in both modes (constant, no black/white flip) */
+.segmented-btn-active {
+  background-color: var(--color-brand);
+  color: #ffffff;
+}
+
+.segmented-btn-active:hover {
+  background-color: var(--color-brand-dark);
+  color: #ffffff;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1rem;
+  color: var(--color-body);
+}
+
+.field-label-lg {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  color: var(--color-dark);
+}
+
+.dark .field-label-lg {
+  color: #ffffff;
+}
+
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-dark);
+}
+
+.dark .page-title {
+  color: #ffffff;
+}
+
+.page-subtitle {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-body);
+}
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.alert-success {
+  border-color: rgb(16 185 129 / 0.25);
+  background-color: rgb(16 185 129 / 0.1);
+  color: #047857;
+}
+
+.dark .alert-success {
+  color: #34d399;
+}
+
+.alert-danger {
+  border-color: rgb(239 68 68 / 0.25);
+  background-color: rgb(239 68 68 / 0.1);
+  color: #b91c1c;
+}
+
+.dark .alert-danger {
+  color: #f87171;
+}
+
+.alert-info {
+  border-color: rgb(128 128 128 / 0.3);
+  background-color: rgb(128 128 128 / 0.08);
+  color: var(--color-primary);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.25rem;
+  text-align: center;
+  color: var(--color-body);
+}
+
+/* Badge styles */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+}
+
+/* Components layer (not unlayered) so utilities on descendants win */
+@layer components {
+/* Table styles */
+.table-hover tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.dark .table-hover tbody tr:hover {
+  background-color: #1e293b;
+}
+
+/* Rich text editor */
+.rich-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--color-meta);
+  pointer-events: none;
+  display: block;
+}
+
+.rich-editor h1,
+.rich-content h1 {
+  font-size: 1.875rem;
+  line-height: 1.2;
+  font-weight: 700;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.rich-editor h2,
+.rich-content h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 700;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.rich-editor p,
+.rich-content p {
+  margin: 0.5rem 0;
+}
+
+.rich-editor a,
+.rich-content a {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.rich-editor ul,
+.rich-content ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0;
+}
+
+.rich-editor ol,
+.rich-content ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0;
+}
+
+.rich-editor blockquote,
+.rich-content blockquote {
+  border-left: 3px solid var(--color-primary);
+  padding-left: 1rem;
+  margin: 0.75rem 0;
+  font-style: italic;
+  color: var(--color-body);
+}
+
+.rich-editor pre,
+.rich-content pre {
+  background-color: var(--color-gray);
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  margin: 0.75rem 0;
+}
+
+.dark .rich-editor pre,
+.dark .rich-content pre {
+  background-color: var(--color-boxdark-2);
+}
+
+.rich-editor img,
+.rich-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+}
+
+.rich-content hr {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  margin: 1.5rem 0;
+}
+
+.dark .rich-content hr {
+  border-top-color: var(--color-graydark);
+}
+} /* end @layer components (table/rich-text) */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

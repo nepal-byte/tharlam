@@ -1,0 +1,395 @@
+import { useState } from 'react';
+import { Check, RotateCcw, Save } from 'lucide-react';
+import AdmissionForm from '../admission/AdmissionForm';
+import {
+  ADMISSION_FORM_LANGUAGES,
+  GRADE_KEYS,
+  hasAdmissionFormOverride,
+  resetAdmissionFormText,
+  saveAdmissionFormText,
+  useAdmissionFormText,
+  type ContentLang,
+  type AdmissionFormText,
+} from '../../lib/admissionForm';
+
+const fonts: Record<ContentLang, React.CSSProperties> = {
+  en: {},
+  ne: { fontFamily: "'Noto Sans Devanagari', 'Nirmala UI', sans-serif" },
+  bo: { fontFamily: "'Noto Sans Tibetan', 'Monlam', sans-serif" },
+};
+
+type TopFieldKey = 'eyebrow' | 'title' | 'successTitle' | 'successBody' | 'btnSubmit' | 'faqTitle';
+type LabelKey = keyof AdmissionFormText['formLabels'];
+type PlaceholderKey = keyof AdmissionFormText['formPlaceholders'];
+
+export default function AdmissionFormEditor() {
+  const [lang, setLang] = useState<ContentLang>('en');
+  const [activeTab, setActiveTab] = useState<'top' | 'labels' | 'faq'>('top');
+  
+  const [drafts, setDrafts] = useState<Partial<Record<ContentLang, AdmissionFormText>>>({});
+  const [message, setMessage] = useState('');
+  const stored = useAdmissionFormText(lang);
+
+  const current = drafts[lang] ?? stored;
+  const language = ADMISSION_FORM_LANGUAGES.find((item) => item.id === lang)!;
+  const isDirty = Boolean(drafts[lang]);
+
+  const switchLanguage = (next: ContentLang) => {
+    setLang(next);
+    setMessage('');
+  };
+
+  const update = (next: AdmissionFormText) => {
+    setDrafts((all) => ({ ...all, [lang]: next }));
+    setMessage('');
+  };
+
+  const setTopField = (key: TopFieldKey, value: string) => update({ ...current, [key]: value });
+
+  const setLabel = (key: LabelKey, value: string) =>
+    update({ ...current, formLabels: { ...current.formLabels, [key]: value } });
+
+  const setPlaceholder = (key: PlaceholderKey, value: string) =>
+    update({ ...current, formPlaceholders: { ...current.formPlaceholders, [key]: value } });
+
+  const setGrade = (key: typeof GRADE_KEYS[number], value: string) =>
+    update({ ...current, grades: { ...current.grades, [key]: value } });
+
+  const setFaq = (index: number, key: 'q' | 'a', value: string) =>
+    update({
+      ...current,
+      faqItems: current.faqItems.map((item, i) => (i === index ? { ...item, [key]: value } : item)),
+    });
+
+  const clearDraft = () =>
+    setDrafts((all) => {
+      const next = { ...all };
+      delete next[lang];
+      return next;
+    });
+
+  const handleSave = (event: React.FormEvent) => {
+    event.preventDefault();
+    const saved = saveAdmissionFormText(lang, current);
+    clearDraft();
+    setMessage(saved
+      ? `Saved the ${language.label} text.`
+      : 'Could not save — browser storage may be full.');
+  };
+
+  const handleReset = () => {
+    const reset = resetAdmissionFormText(lang);
+    clearDraft();
+    setMessage(reset
+      ? `Reset ${language.label} to the website default.`
+      : 'Could not reset — browser storage may be full.');
+  };
+
+  const textClass = 'w-full text-sm';
+  const labelClass = 'field-label';
+
+  return (
+    <div className="space-y-6">
+      <div className="card">
+        <div className="card-header">
+          <div>
+            <h2 className="text-base font-semibold text-black dark:text-white">Admission Form & FAQ</h2>
+            <p className="text-sm text-body mt-0.5">Edit the application form and FAQ section</p>
+          </div>
+          <span className="badge bg-primary/10 text-primary">3 LANGUAGES</span>
+        </div>
+        <div className="p-5">
+          <div className="flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Content language">
+            {ADMISSION_FORM_LANGUAGES.map((item) => {
+              const active = item.id === lang;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => switchLanguage(item.id)}
+                  className={`flex min-w-[130px] flex-col items-start gap-0.5 rounded-lg px-4 py-2.5 text-left transition-colors ${
+                    active
+                      ? 'bg-brand text-white shadow-sm'
+                      : 'text-body hover:bg-gray dark:hover:bg-boxdark-2'
+                  }`}
+                >
+                  <span className="text-sm font-semibold" dir="auto">{item.native}</span>
+                  <span className="text-[11px] opacity-70">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-xs text-body">
+            Text is saved separately for each language.
+            {isDirty && <span className="ml-1 font-medium text-amber-600 dark:text-amber-400">• Unsaved changes</span>}
+          </p>
+        </div>
+      </div>
+
+      <form onSubmit={handleSave} className="card">
+        <div className="card-header">
+          <div>
+            <h3 className="text-base font-semibold text-black dark:text-white" dir="auto">
+              Editing: {language.native}
+            </h3>
+            <p className="text-sm text-body mt-0.5">{language.label} version of the section</p>
+          </div>
+          <span className={`badge ${
+            isDirty
+              ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+              : hasAdmissionFormOverride(lang)
+                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
+                : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+          }`}>
+            {isDirty ? 'UNSAVED' : hasAdmissionFormOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+          </span>
+        </div>
+
+        {/* Sub-navigation */}
+        <div className="flex border-b border-border px-5 dark:border-graydark">
+          {['top', 'labels', 'faq'].map((tab) => (
+            <button
+              key={tab}
+              type="button"
+              onClick={() => setActiveTab(tab as any)}
+              className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+                activeTab === tab
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-body hover:text-black dark:hover:text-white'
+              }`}
+            >
+              {tab === 'top' ? 'General' : tab === 'labels' ? 'Form Fields' : 'FAQ Items'}
+            </button>
+          ))}
+        </div>
+
+        <div className="p-5">
+          {activeTab === 'top' && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className={labelClass} htmlFor="form-eyebrow">Eyebrow</label>
+                <input
+                  id="form-eyebrow"
+                  lang={lang}
+                  dir="auto"
+                  type="text"
+                  value={current.eyebrow}
+                  onChange={(event) => setTopField('eyebrow', event.target.value)}
+                  style={fonts[lang]}
+                  className={textClass}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={labelClass} htmlFor="form-title">Title</label>
+                <input
+                  id="form-title"
+                  lang={lang}
+                  dir="auto"
+                  type="text"
+                  value={current.title}
+                  onChange={(event) => setTopField('title', event.target.value)}
+                  style={fonts[lang]}
+                  className={textClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="form-success-title">Success Title</label>
+                <input
+                  id="form-success-title"
+                  lang={lang}
+                  dir="auto"
+                  type="text"
+                  value={current.successTitle}
+                  onChange={(event) => setTopField('successTitle', event.target.value)}
+                  style={fonts[lang]}
+                  className={textClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="form-btn">Button Text</label>
+                <input
+                  id="form-btn"
+                  lang={lang}
+                  dir="auto"
+                  type="text"
+                  value={current.btnSubmit}
+                  onChange={(event) => setTopField('btnSubmit', event.target.value)}
+                  style={fonts[lang]}
+                  className={textClass}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={labelClass} htmlFor="form-success-body">Success Body</label>
+                <textarea
+                  id="form-success-body"
+                  lang={lang}
+                  dir="auto"
+                  rows={2}
+                  value={current.successBody}
+                  onChange={(event) => setTopField('successBody', event.target.value)}
+                  style={fonts[lang]}
+                  className="w-full resize-y text-sm"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={labelClass} htmlFor="form-faq-title">FAQ Title</label>
+                <input
+                  id="form-faq-title"
+                  lang={lang}
+                  dir="auto"
+                  type="text"
+                  value={current.faqTitle}
+                  onChange={(event) => setTopField('faqTitle', event.target.value)}
+                  style={fonts[lang]}
+                  className={textClass}
+                />
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'labels' && (
+            <div className="space-y-6">
+              <div className="subcard p-4 dark:border-graydark">
+                <h4 className="mb-3 text-sm font-semibold text-black dark:text-white">Form Labels</h4>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {(Object.keys(current.formLabels) as LabelKey[]).map((key) => (
+                    <div key={key}>
+                      <label className={labelClass}>{key}</label>
+                      <input
+                        lang={lang}
+                        dir="auto"
+                        type="text"
+                        value={current.formLabels[key]}
+                        onChange={(event) => setLabel(key, event.target.value)}
+                        style={fonts[lang]}
+                        className={textClass}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="subcard p-4 dark:border-graydark">
+                <h4 className="mb-3 text-sm font-semibold text-black dark:text-white">Placeholders</h4>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {(Object.keys(current.formPlaceholders) as PlaceholderKey[]).map((key) => (
+                    <div key={key}>
+                      <label className={labelClass}>{key}</label>
+                      <input
+                        lang={lang}
+                        dir="auto"
+                        type="text"
+                        value={current.formPlaceholders[key]}
+                        onChange={(event) => setPlaceholder(key, event.target.value)}
+                        style={fonts[lang]}
+                        className={textClass}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="subcard p-4 dark:border-graydark">
+                <h4 className="mb-3 text-sm font-semibold text-black dark:text-white">Grade Options</h4>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  {GRADE_KEYS.map((key) => (
+                    <div key={key}>
+                      <label className={labelClass}>{key}</label>
+                      <input
+                        lang={lang}
+                        dir="auto"
+                        type="text"
+                        value={current.grades[key]}
+                        onChange={(event) => setGrade(key, event.target.value)}
+                        style={fonts[lang]}
+                        className={textClass}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'faq' && (
+            <div className="space-y-4">
+              {current.faqItems.map((item, index) => (
+                <div key={index} className="subcard p-4 dark:border-graydark">
+                  <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-body">FAQ {index + 1}</h4>
+                  <div className="space-y-3">
+                    <div>
+                      <label className={labelClass}>Question</label>
+                      <input
+                        lang={lang}
+                        dir="auto"
+                        type="text"
+                        value={item.q}
+                        onChange={(event) => setFaq(index, 'q', event.target.value)}
+                        style={fonts[lang]}
+                        className={textClass}
+                      />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Answer</label>
+                      <textarea
+                        lang={lang}
+                        dir="auto"
+                        rows={2}
+                        value={item.a}
+                        onChange={(event) => setFaq(index, 'a', event.target.value)}
+                        style={fonts[lang]}
+                        className="w-full resize-y text-sm"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="card-footer">
+          <div className="flex items-center gap-2 text-sm text-body">
+            {message && (
+              <>
+                <Check size={15} className="text-emerald-500" strokeWidth={2} />
+                <span>{message}</span>
+              </>
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleReset}
+              className="btn btn-secondary"
+            >
+              <RotateCcw size={15} strokeWidth={1.75} />
+              RESET {language.label.toUpperCase()}
+            </button>
+            <button
+              type="submit"
+              className="btn btn-primary"
+            >
+              <Save size={16} strokeWidth={1.75} />
+              SAVE {language.label.toUpperCase()}
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <section className="card">
+        <div className="card-header">
+          <h3 className="text-base font-semibold text-black dark:text-white" dir="auto">
+            Live Preview — {language.native}
+          </h3>
+          <span className="badge bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Preview</span>
+        </div>
+        <div className="p-5">
+          <AdmissionForm content={current} lang={lang} />
+        </div>
+      </section>
+    </div>
+  );
+}
