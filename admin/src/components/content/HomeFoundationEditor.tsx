@@ -5,16 +5,11 @@ import HomeFoundation from '../home/HomeFoundation';
 import { fileToDataUrl } from '../../lib/image';
 import {
   HOME_FOUNDATION_LANGUAGES,
-  hasHomeFoundationOverride,
-  resetHomeFoundation,
-  resetHomeFoundationImage,
-  saveHomeFoundation,
-  saveHomeFoundationImage,
-  useHomeFoundation,
-  useHomeFoundationImage,
   type ContentLang,
   type FoundationText,
 } from '../../lib/homeFoundation';
+import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
+import { homeFoundationDefaults } from '../../../../shared/homeFoundation';
 
 type HeaderField = 'eyebrow' | 'title1' | 'title2' | 'valuesTitle' | 'imageLabel';
 
@@ -38,8 +33,8 @@ export default function HomeFoundationEditor() {
   const [message, setMessage] = useState('');
   const [imageMessage, setImageMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const stored = useHomeFoundation(lang);
-  const imageUrl = useHomeFoundationImage();
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('home_foundation', lang, homeFoundationDefaults);
+  const { image: imageUrl, setImage, clearImage } = useSingletonImage('home_foundation', 'homeFoundationImage');
 
   const current = drafts[lang] ?? stored;
   const language = HOME_FOUNDATION_LANGUAGES.find((item) => item.id === lang)!;
@@ -80,32 +75,46 @@ export default function HomeFoundationEditor() {
     setMessage('');
   };
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveHomeFoundation(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('home_foundation', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     setDrafts((all) => {
       const next = { ...all };
       delete next[lang];
       return next;
     });
+    if (saved) reloadText();
     setMessage(
       saved
         ? `Saved the ${language.label} Home Foundation content.`
-        : 'Could not save — browser storage may be full.'
+        : 'Could not save — please try again.'
     );
   };
 
-  const handleReset = () => {
-    const reset = resetHomeFoundation(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('home_foundation', lang, homeFoundationDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     setDrafts((all) => {
       const next = { ...all };
       delete next[lang];
       return next;
     });
+    if (reset) reloadText();
     setMessage(
       reset
         ? `Reset ${language.label} to the website default.`
-        : 'Could not reset — browser storage may be full.'
+        : 'Could not reset — please try again.'
     );
   };
 
@@ -123,22 +132,20 @@ export default function HomeFoundationEditor() {
     }
     try {
       const dataUrl = await fileToDataUrl(file, { maxWidth: 1200, maxHeight: 800, quality: 0.82 });
-      setImageMessage(
-        saveHomeFoundationImage(dataUrl)
-          ? 'Photo updated on the home page.'
-          : 'Could not save the photo — browser storage may be full.'
-      );
+      await setImage(dataUrl);
+      setImageMessage('Photo updated on the home page.');
     } catch {
       setImageMessage('Could not read that image.');
     }
   };
 
-  const handleImageRemove = () => {
-    setImageMessage(
-      resetHomeFoundationImage()
-        ? 'Photo removed. The placeholder is shown again.'
-        : 'Could not remove the photo.'
-    );
+  const handleImageRemove = async () => {
+    try {
+      await clearImage();
+      setImageMessage('Photo removed. The placeholder is shown again.');
+    } catch {
+      setImageMessage('Could not remove the photo.');
+    }
   };
 
   return (
@@ -261,12 +268,12 @@ export default function HomeFoundationEditor() {
             className={`badge ${
               isDirty
                 ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-                : hasHomeFoundationOverride(lang)
+                : hasOverride
                   ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                   : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
             }`}
           >
-            {isDirty ? 'UNSAVED' : hasHomeFoundationOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

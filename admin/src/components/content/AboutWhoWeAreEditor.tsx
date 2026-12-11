@@ -4,16 +4,11 @@ import AboutWhoWeAre from '../about/AboutWhoWeAre';
 import { fileToDataUrl } from '../../lib/image';
 import {
   ABOUT_WHO_WE_ARE_LANGUAGES,
-  hasAboutWhoWeAreOverride,
-  resetAboutWhoWeAreText,
-  saveAboutWhoWeAreText,
-  resetAboutWhoWeAreImage,
-  saveAboutWhoWeAreImage,
-  useAboutWhoWeAreText,
-  useAboutWhoWeAreImage,
   type ContentLang,
   type AboutWhoWeAreText,
 } from '../../lib/aboutWhoWeAre';
+import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
+import { aboutWhoWeAreDefaults } from '../../../../shared/aboutWhoWeAre';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},
@@ -30,8 +25,8 @@ export default function AboutWhoWeAreEditor() {
   const [imageMessage, setImageMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const stored = useAboutWhoWeAreText(lang);
-  const image = useAboutWhoWeAreImage();
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('about_who_we_are', lang, aboutWhoWeAreDefaults);
+  const { image: image, setImage, clearImage } = useSingletonImage('about_who_we_are', 'aboutWhoWeAreImage');
 
   const current = drafts[lang] ?? stored;
   const language = ABOUT_WHO_WE_ARE_LANGUAGES.find((item) => item.id === lang)!;
@@ -56,21 +51,35 @@ export default function AboutWhoWeAreEditor() {
       return next;
     });
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveAboutWhoWeAreText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('about_who_we_are', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     clearDraft();
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetAboutWhoWeAreText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('about_who_we_are', lang, aboutWhoWeAreDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     clearDraft();
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   const pickImage = () => fileInputRef.current?.click();
@@ -89,22 +98,20 @@ export default function AboutWhoWeAreEditor() {
     }
     try {
       const dataUrl = await fileToDataUrl(file, { maxWidth: 1200, maxHeight: 1200, quality: 0.82 });
-      setImageMessage(
-        saveAboutWhoWeAreImage(dataUrl)
-          ? 'Photo updated on the website.'
-          : 'Could not save the photo — browser storage may be full.'
-      );
+      await setImage(dataUrl);
+      setImageMessage('Photo updated on the website.');
     } catch {
       setImageMessage('Could not read that image.');
     }
   };
 
-  const handleImageRemove = () => {
-    setImageMessage(
-      resetAboutWhoWeAreImage()
-        ? 'Photo removed. The placeholder is shown again.'
-        : 'Could not remove the photo.'
-    );
+  const handleImageRemove = async () => {
+    try {
+      await clearImage();
+      setImageMessage('Photo removed. The placeholder is shown again.');
+    } catch {
+      setImageMessage('Could not remove the photo.');
+    }
   };
 
   const textClass = 'w-full text-sm';
@@ -164,11 +171,11 @@ export default function AboutWhoWeAreEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasAboutWhoWeAreOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasAboutWhoWeAreOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

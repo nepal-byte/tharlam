@@ -3,13 +3,11 @@ import { Check, RotateCcw, Save } from 'lucide-react';
 import DonateWhy from '../donate/DonateWhy';
 import {
   DONATE_WHY_LANGUAGES,
-  hasDonateWhyOverride,
-  resetDonateWhyText,
-  saveDonateWhyText,
-  useDonateWhyText,
   type ContentLang,
   type DonateWhyText,
 } from '../../lib/donateWhy';
+import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
+import { donateWhyDefaults } from '../../../../shared/donateWhy';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},
@@ -24,7 +22,7 @@ export default function DonateWhyEditor() {
   const [lang, setLang] = useState<ContentLang>('en');
   const [drafts, setDrafts] = useState<Partial<Record<ContentLang, DonateWhyText>>>({});
   const [message, setMessage] = useState('');
-  const stored = useDonateWhyText(lang);
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('donate_why', lang, donateWhyDefaults);
 
   const current = drafts[lang] ?? stored;
   const language = DONATE_WHY_LANGUAGES.find((item) => item.id === lang)!;
@@ -55,21 +53,35 @@ export default function DonateWhyEditor() {
       return next;
     });
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveDonateWhyText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('donate_why', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     clearDraft();
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetDonateWhyText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('donate_why', lang, donateWhyDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     clearDraft();
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   const textClass = 'w-full text-sm';
@@ -126,11 +138,11 @@ export default function DonateWhyEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasDonateWhyOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasDonateWhyOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

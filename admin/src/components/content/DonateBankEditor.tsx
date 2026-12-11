@@ -3,13 +3,11 @@ import { Check, RotateCcw, Save } from 'lucide-react';
 import DonateBankDetails from '../donate/DonateBankDetails';
 import {
   DONATE_BANK_LANGUAGES,
-  hasDonateBankOverride,
-  resetDonateBankText,
-  saveDonateBankText,
-  useDonateBankText,
   type ContentLang,
   type DonateBankText,
 } from '../../lib/donateBank';
+import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
+import { donateBankDefaults } from '../../../../shared/donateBank';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},
@@ -23,7 +21,7 @@ export default function DonateBankEditor() {
   
   const [drafts, setDrafts] = useState<Partial<Record<ContentLang, DonateBankText>>>({});
   const [message, setMessage] = useState('');
-  const stored = useDonateBankText(lang);
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('donate_bank', lang, donateBankDefaults);
 
   const current = drafts[lang] ?? stored;
   const language = DONATE_BANK_LANGUAGES.find((item) => item.id === lang)!;
@@ -58,21 +56,35 @@ export default function DonateBankEditor() {
       return next;
     });
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveDonateBankText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('donate_bank', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     clearDraft();
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetDonateBankText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('donate_bank', lang, donateBankDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     clearDraft();
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   const textClass = 'w-full text-sm';
@@ -129,11 +141,11 @@ export default function DonateBankEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasDonateBankOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasDonateBankOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Search, X, Users, FileText, Calendar } from 'lucide-react';
-import { getStudents, getPosts, getEvents } from '../lib/storage';
+import { fetchStudents, fetchPosts, fetchEvents } from '../lib/contentDb';
 
 interface GlobalSearchProps {
   onNavigate?: () => void;
@@ -17,6 +17,24 @@ export default function GlobalSearch({ onNavigate, autoFocus = false }: GlobalSe
     posts: any[];
     events: any[];
   }>({ students: [], posts: [], events: [] });
+  const [allStudents, setAllStudents] = useState<any[]>([]);
+  const [allPosts, setAllPosts] = useState<any[]>([]);
+  const [allEvents, setAllEvents] = useState<any[]>([]);
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([fetchStudents(), fetchPosts(), fetchEvents()])
+      .then(([s, p, e]) => {
+        if (!mounted) return;
+        setAllStudents(s);
+        setAllPosts(p);
+        setAllEvents(e);
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, []);
   const navigate = useNavigate();
   const location = useLocation();
   const searchRef = useRef<HTMLDivElement>(null);
@@ -47,19 +65,19 @@ export default function GlobalSearch({ onNavigate, autoFocus = false }: GlobalSe
     if (searchTerm.trim()) {
       const term = searchTerm.trim().toLowerCase();
 
-      const students = getStudents().filter(s =>
+      const students = allStudents.filter(s =>
         s.name.toLowerCase().includes(term) ||
         s.rollNo.toLowerCase().includes(term) ||
         s.parentName.toLowerCase().includes(term)
       ).slice(0, 5);
 
-      const posts = getPosts().filter(p =>
+      const posts = allPosts.filter(p =>
         p.title.toLowerCase().includes(term) ||
         p.content.toLowerCase().includes(term) ||
         p.author.toLowerCase().includes(term)
       ).slice(0, 5);
 
-      const events = getEvents().filter(e =>
+      const events = allEvents.filter(e =>
         e.title.toLowerCase().includes(term) ||
         e.type.toLowerCase().includes(term) ||
         e.date.includes(term)
@@ -71,7 +89,7 @@ export default function GlobalSearch({ onNavigate, autoFocus = false }: GlobalSe
       setResults({ students: [], posts: [], events: [] });
       setIsOpen(false);
     }
-  }, [searchTerm, refreshToken]);
+  }, [searchTerm, refreshToken, allStudents, allPosts, allEvents]);
 
   const goTo = (path: string, query: string) => {
     navigate(`${path}?q=${encodeURIComponent(query)}`);

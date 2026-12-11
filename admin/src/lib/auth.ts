@@ -1,152 +1,128 @@
 import { useEffect, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './supabase';
 
-export interface Account {
-  email: string;
-  password: string;
+// Supabase Auth (Pass 3). Sessions persist via supabase-js defaults
+// (localStorage + auto-refresh), so a page refresh keeps the admin signed in
+// and onAuthStateChange drives every UI reaction to sign-in/sign-out.
+//
+// Compatibility exports kept for existing callers:
+//   - logout(): void            — Header.tsx fires it and navigates immediately
+//   - getCurrentUserEmail(): string (sync, cached from the live session)
+
+let currentEmail = '';
+
+function cacheSession(session: Session | null): void {
+  currentEmail = session?.user?.email ?? '';
 }
 
-export const defaultAccount: Account = {
-  email: 'admin@tharlammj.edu.np',
-  password: 'admin123',
-};
+// Prime the cached email and keep it fresh for sync readers (Settings page).
+supabase.auth
+  .getSession()
+  .then(({ data }) => cacheSession(data.session))
+  .catch(() => undefined);
+supabase.auth.onAuthStateChange((_event, session) => {
+  cacheSession(session);
+});
 
-const ACCOUNT_KEY = 'tms_account';
-const REMEMBER_KEY = 'tms_logged_in';
-const SESSION_KEY = 'tms_session';
-const USER_EMAIL_KEY = 'tms_user_email';
-const AUTH_EVENT = 'tms:auth-changed';
-
-function emit() {
-  window.dispatchEvent(new Event(AUTH_EVENT));
-}
-
-export function getAccount(): Account {
-  try {
-    const raw = localStorage.getItem(ACCOUNT_KEY);
-    if (!raw) return { ...defaultAccount };
-    const parsed = JSON.parse(raw) as Partial<Account>;
-    if (!parsed.email || !parsed.password) return { ...defaultAccount };
-    return { email: parsed.email, password: parsed.password };
-  } catch {
-    return { ...defaultAccount };
-  }
-}
-
-function saveAccount(account: Account): boolean {
-  try {
-    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
-    return true;
-  } catch (error) {
-    console.error('Failed to save account:', error);
-    return false;
-  }
-}
-
-export function isAuthenticated(): boolean {
-  try {
-    return (
-      sessionStorage.getItem(SESSION_KEY) === 'true' ||
-      localStorage.getItem(REMEMBER_KEY) === 'true'
-    );
-  } catch {
-    return false;
-  }
-}
-
-export function getCurrentUserEmail(): string {
-  try {
-    return localStorage.getItem(USER_EMAIL_KEY) || getAccount().email;
-  } catch {
-    return getAccount().email;
-  }
-}
-
-export function login(email: string, password: string, remember: boolean): string | null {
-  const account = getAccount();
+export async function signIn(email: string, password: string): Promise<string | null> {
   const cleanEmail = email.trim().toLowerCase();
-
   if (!cleanEmail) return 'Please enter your email address.';
   if (!password) return 'Please enter your password.';
-  if (cleanEmail !== account.email.toLowerCase()) {
-    return 'No admin account found with that email address.';
-  }
-  if (password !== account.password) {
-    return 'Incorrect password. Please try again.';
-  }
 
-  try {
-    sessionStorage.removeItem(SESSION_KEY);
-    if (remember) {
-      localStorage.setItem(REMEMBER_KEY, 'true');
-    } else {
-      localStorage.removeItem(REMEMBER_KEY);
-      sessionStorage.setItem(SESSION_KEY, 'true');
-    }
-    localStorage.setItem(USER_EMAIL_KEY, account.email);
-  } catch (error) {
-    console.error('Failed to persist login:', error);
-    return 'Unable to save your session. Please check your browser storage settings.';
+  const { error } = await supabase.auth.signInWithPassword({
+    email: cleanEmail,
+    password,
+  });
+  if (error) {
+    return /invalid login credentials/i.test(error.message)
+      ? 'Incorrect email or password. Please try again.'
+      : `Sign-in failed: ${error.message}`;
   }
-
-  emit();
   return null;
 }
 
-export function logout(): void {
-  try {
-    localStorage.removeItem(REMEMBER_KEY);
-    localStorage.removeItem(USER_EMAIL_KEY);
-    sessionStorage.removeItem(SESSION_KEY);
-  } catch (error) {
-    console.error('Failed to clear login:', error);
-  }
-  emit();
+export async function signOut(): Promise<string | null> {
+  const { error } = await supabase.auth.signOut();
+  return error ? `Sign-out failed: ${error.message}` : null;
 }
 
-export function changePassword(
+/** Legacy fire-and-forget logout for Header.tsx (migrated properly in a later pass). */
+export function logout(): void {
+  void signOut().then((message) => {
+    if (message) console.error(message);
+  });
+}
+
+export async function getSession(): Promise<Session | null> {
+  const { data } = await supabase.auth.getSession();
+  cacheSession(data.session);
+  return data.session;
+}
+
+export function onAuthStateChange(callback: (session: Session | null) => void): () => void {
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((_event, session) => callback(session));
+  return () => subscription.unsubscribe();
+}
+
+/** Sync email of the signed-in user (cached from the session); '' when signed out. */
+export function getCurrentUserEmail(): string {
+  return currentEmail;
+}
+
+export async function updatePassword(
   currentPassword: string,
   newPassword: string,
-): string | null {
-  const account = getAccount();
-  if (currentPassword !== account.password) {
-    return 'Your current password is incorrect.';
-  }
+): Promise<string | null> {
+  if (!currentPassword) return 'Please enter your current password.';
   if (newPassword.length < 6) {
     return 'The new password must be at least 6 characters long.';
   }
   if (newPassword === currentPassword) {
     return 'The new password must be different from the current password.';
   }
-  if (!saveAccount({ ...account, password: newPassword })) {
-    return 'Unable to save the new password. Please check your browser storage settings.';
-  }
-  return null;
+  if (!currentEmail) return 'You must be signed in to change your password.';
+
+  // Supabase has no "verify current password" call, so re-authenticate first.
+  const { error: verifyError } = await supabase.auth.signInWithPassword({
+    email: currentEmail,
+    password: currentPassword,
+  });
+  if (verifyError) return 'Your current password is incorrect.';
+
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  return error ? 'Unable to update your password. Please try again.' : null;
 }
 
-export function resetPassword(email: string, newPassword: string): string | null {
-  const account = getAccount();
-  if (email.trim().toLowerCase() !== account.email.toLowerCase()) {
-    return 'No admin account found with that email address.';
-  }
-  if (newPassword.length < 6) {
-    return 'The new password must be at least 6 characters long.';
-  }
-  if (!saveAccount({ ...account, password: newPassword })) {
-    return 'Unable to save the new password. Please check your browser storage settings.';
-  }
-  return null;
+export async function sendPasswordReset(email: string): Promise<string | null> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail) return 'Please enter your email address.';
+  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+    redirectTo: `${window.location.origin}/admin/login`,
+  });
+  return error ? `Unable to send reset email: ${error.message}` : null;
 }
 
-export function useAuth(): boolean {
-  const [authed, setAuthed] = useState(isAuthenticated);
+/**
+ * React hook: null while the stored session is being loaded,
+ * then true/false from getSession + onAuthStateChange.
+ */
+export function useAuth(): boolean | null {
+  const [authed, setAuthed] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const refresh = () => setAuthed(isAuthenticated());
-    window.addEventListener(AUTH_EVENT, refresh);
-    window.addEventListener('storage', refresh);
+    let mounted = true;
+    getSession().then((session) => {
+      if (mounted) setAuthed(Boolean(session));
+    });
+    const unsubscribe = onAuthStateChange((session) => {
+      if (mounted) setAuthed(Boolean(session));
+    });
     return () => {
-      window.removeEventListener(AUTH_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
+      mounted = false;
+      unsubscribe();
     };
   }, []);
 

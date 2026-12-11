@@ -3,14 +3,12 @@ import { Check, RotateCcw, Save } from 'lucide-react';
 import HomeGraduates from '../home/HomeGraduates';
 import {
   HOME_GRADUATES_LANGUAGES,
-  hasHomeGraduatesOverride,
-  resetHomeGraduatesText,
-  saveHomeGraduatesText,
-  useHomeGraduatesText,
   type ContentLang,
   type HomeGraduatesField,
   type HomeGraduatesText,
 } from '../../lib/homeGraduates';
+import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
+import { homeGraduatesDefaults } from '../../../../shared/homeGraduates';
 
 const fields: { key: HomeGraduatesField; label: string; multiline?: boolean; rows?: number }[] = [
   { key: 'eyebrow', label: 'Eyebrow' },
@@ -35,7 +33,7 @@ export default function HomeGraduatesEditor() {
   const [lang, setLang] = useState<ContentLang>('en');
   const [drafts, setDrafts] = useState<Partial<Record<ContentLang, HomeGraduatesText>>>({});
   const [message, setMessage] = useState('');
-  const stored = useHomeGraduatesText(lang);
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('home_graduates', lang, homeGraduatesDefaults);
 
   const current = drafts[lang] ?? stored;
   const language = HOME_GRADUATES_LANGUAGES.find((item) => item.id === lang)!;
@@ -58,21 +56,35 @@ export default function HomeGraduatesEditor() {
       return next;
     });
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveHomeGraduatesText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('home_graduates', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     clearDraft();
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetHomeGraduatesText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('home_graduates', lang, homeGraduatesDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     clearDraft();
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   return (
@@ -131,11 +143,11 @@ export default function HomeGraduatesEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasHomeGraduatesOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasHomeGraduatesOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

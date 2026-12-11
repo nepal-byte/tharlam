@@ -1,23 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, ArrowRight, Search, Tag } from 'lucide-react';
 import Section from '../components/Section';
 import { useLanguage } from '../i18n';
-import { getPosts, getCategories, subscribeToDataChanges } from '../lib/storage';
+import { usePosts } from '../lib/contentDb';
 
 export default function PostsPage() {
   const { lang } = useLanguage();
-  const [posts, setPosts] = useState([]);
+  const { posts, loading: postsLoading } = usePosts();
   const [activeCategory, setActiveCategory] = useState('All');
   const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    const refresh = () => setPosts(getPosts().filter(p => p.status === 'Published'));
-    refresh();
-    return subscribeToDataChanges(refresh);
-  }, []);
-
-  const categories = getCategories();
+  const categories = ['All', ...Array.from(new Set(posts.map((p) => p.category).filter(Boolean)))];
 
   const filteredPosts = posts.filter(post => {
     const term = search.trim().toLowerCase();
@@ -78,7 +72,11 @@ export default function PostsPage() {
         </div>
 
         {/* Grid */}
-        {filteredPosts.length === 0 ? (
+        {postsLoading ? (
+          <div className="card text-center py-20">
+            <p className="text-neutral-500">Loading posts…</p>
+          </div>
+        ) : filteredPosts.length === 0 ? (
           <div className="card text-center py-20">
             <p className="text-neutral-500">No posts found matching your criteria.</p>
           </div>

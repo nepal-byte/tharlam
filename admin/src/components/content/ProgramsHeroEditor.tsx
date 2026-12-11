@@ -4,16 +4,11 @@ import ProgramsHero from '../programs/ProgramsHero';
 import { fileToDataUrl } from '../../lib/image';
 import {
   PROGRAMS_HERO_LANGUAGES,
-  hasProgramsHeroOverride,
-  resetProgramsHeroText,
-  saveProgramsHeroText,
-  resetProgramsHeroImage,
-  saveProgramsHeroImage,
-  useProgramsHeroText,
-  useProgramsHeroImage,
   type ContentLang,
   type ProgramsHeroText,
 } from '../../lib/programsHero';
+import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
+import { programsHeroDefaults } from '../../../../shared/programsHero';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},
@@ -30,8 +25,8 @@ export default function ProgramsHeroEditor() {
   const [imageMessage, setImageMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const stored = useProgramsHeroText(lang);
-  const image = useProgramsHeroImage();
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('programs_hero', lang, programsHeroDefaults);
+  const { image: image, setImage, clearImage } = useSingletonImage('programs_hero', 'programsHeroImage');
 
   const current = drafts[lang] ?? stored;
   const language = PROGRAMS_HERO_LANGUAGES.find((item) => item.id === lang)!;
@@ -56,21 +51,35 @@ export default function ProgramsHeroEditor() {
       return next;
     });
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveProgramsHeroText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('programs_hero', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     clearDraft();
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetProgramsHeroText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('programs_hero', lang, programsHeroDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     clearDraft();
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   const pickImage = () => fileInputRef.current?.click();
@@ -89,22 +98,20 @@ export default function ProgramsHeroEditor() {
     }
     try {
       const dataUrl = await fileToDataUrl(file, { maxWidth: 1200, maxHeight: 1200, quality: 0.82 });
-      setImageMessage(
-        saveProgramsHeroImage(dataUrl)
-          ? 'Photo updated on the website.'
-          : 'Could not save the photo — browser storage may be full.'
-      );
+      await setImage(dataUrl);
+      setImageMessage('Photo updated on the website.');
     } catch {
       setImageMessage('Could not read that image.');
     }
   };
 
-  const handleImageRemove = () => {
-    setImageMessage(
-      resetProgramsHeroImage()
-        ? 'Photo removed. The placeholder is shown again.'
-        : 'Could not remove the photo.'
-    );
+  const handleImageRemove = async () => {
+    try {
+      await clearImage();
+      setImageMessage('Photo removed. The placeholder is shown again.');
+    } catch {
+      setImageMessage('Could not remove the photo.');
+    }
   };
 
   const textClass = 'w-full text-sm';
@@ -163,11 +170,11 @@ export default function ProgramsHeroEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasProgramsHeroOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasProgramsHeroOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

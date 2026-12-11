@@ -3,13 +3,11 @@ import { Check, RotateCcw, Save } from 'lucide-react';
 import AboutRoots from '../about/AboutRoots';
 import {
   ABOUT_ROOTS_LANGUAGES,
-  hasAboutRootsOverride,
-  resetAboutRootsText,
-  saveAboutRootsText,
-  useAboutRootsText,
   type ContentLang,
   type AboutRootsText,
 } from '../../lib/aboutRoots';
+import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
+import { aboutRootsDefaults } from '../../../../shared/aboutRoots';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},
@@ -24,7 +22,7 @@ export default function AboutRootsEditor() {
   const [lang, setLang] = useState<ContentLang>('en');
   const [drafts, setDrafts] = useState<Partial<Record<ContentLang, AboutRootsText>>>({});
   const [message, setMessage] = useState('');
-  const stored = useAboutRootsText(lang);
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('about_roots', lang, aboutRootsDefaults);
 
   const current = drafts[lang] ?? stored;
   const language = ABOUT_ROOTS_LANGUAGES.find((item) => item.id === lang)!;
@@ -55,21 +53,35 @@ export default function AboutRootsEditor() {
       return next;
     });
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveAboutRootsText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('about_roots', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     clearDraft();
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetAboutRootsText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('about_roots', lang, aboutRootsDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     clearDraft();
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   const textClass = 'w-full text-sm';
@@ -127,11 +139,11 @@ export default function AboutRootsEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasAboutRootsOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasAboutRootsOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

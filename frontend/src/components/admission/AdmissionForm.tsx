@@ -1,20 +1,9 @@
 import { useState } from 'react';
-import { useLocalStorage } from '../../hooks/useLocalStorage';
 import { ArrowUpRight, Check, Plus, Minus } from 'lucide-react';
 import Section from '../Section';
 import { useLanguage } from '../../i18n';
 import { useAdmissionFormText } from '../../lib/admissionForm';
-
-interface Application {
-  id: string;
-  studentName: string;
-  age: string;
-  grade: string;
-  parentName: string;
-  email: string;
-  phone: string;
-  submittedAt: string;
-}
+import { submitAdmissionApplication } from '../../lib/contentDb';
 
 const gradeOptions = ['prePrimary', 'primary', 'secondary'];
 
@@ -22,11 +11,12 @@ export default function AdmissionForm() {
   const { lang } = useLanguage();
   const content = useAdmissionFormText(lang);
   
-  const [, setApplications] = useLocalStorage<Application[]>('tharlam-applications', []);
   const [formData, setFormData] = useState({
     studentName: '', age: '', grade: '', parentName: '', email: '', phone: '',
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const fontStyle =
@@ -36,14 +26,17 @@ export default function AdmissionForm() {
         ? { fontFamily: "'Noto Sans Tibetan', 'Monlam', sans-serif" }
         : undefined;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const newApp: Application = {
-      ...formData,
-      id: Date.now().toString(),
-      submittedAt: new Date().toISOString(),
-    };
-    setApplications(prev => [newApp, ...prev]);
+    if (submitting) return;
+    setSubmitting(true);
+    setSubmitError('');
+    const message = await submitAdmissionApplication({ ...formData, locale: lang });
+    setSubmitting(false);
+    if (message) {
+      setSubmitError(message);
+      return;
+    }
     setFormData({ studentName: '', age: '', grade: '', parentName: '', email: '', phone: '' });
     setIsSubmitted(true);
     setTimeout(() => setIsSubmitted(false), 4000);
@@ -80,6 +73,12 @@ export default function AdmissionForm() {
                     {content.successBody}
                   </p>
                 </div>
+              </div>
+            )}
+
+            {submitError && (
+              <div className="alert alert-danger mb-8">
+                <p className="text-sm text-danger">{submitError}</p>
               </div>
             )}
 
@@ -187,8 +186,9 @@ export default function AdmissionForm() {
               <button
                 type="submit"
                 className="group btn btn-primary w-full sm:w-auto"
+                disabled={submitting}
               >
-                {content.btnSubmit}
+                {submitting ? 'Submitting…' : content.btnSubmit}
                 <ArrowUpRight size={18} className="w-4 h-4 md:w-[18px] md:h-[18px] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </button>
             </form>

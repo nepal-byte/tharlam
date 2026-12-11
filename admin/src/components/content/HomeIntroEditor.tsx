@@ -4,17 +4,12 @@ import HomeIntro from '../home/HomeIntro';
 import { fileToDataUrl } from '../../lib/image';
 import {
   HOME_INTRO_LANGUAGES,
-  hasHomeIntroOverride,
-  resetHomeIntroImage,
-  resetHomeIntroText,
-  saveHomeIntroImage,
-  saveHomeIntroText,
-  useHomeIntroImage,
-  useHomeIntroText,
   type ContentLang,
   type HomeIntroField,
   type HomeIntroText,
 } from '../../lib/homeIntro';
+import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
+import { homeIntroDefaults } from '../../../../shared/homeIntro';
 
 const fields: { key: HomeIntroField; label: string; multiline?: boolean; rows?: number }[] = [
   { key: 'eyebrow', label: 'Eyebrow' },
@@ -40,8 +35,8 @@ export default function HomeIntroEditor() {
   const [message, setMessage] = useState('');
   const [imageMessage, setImageMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const stored = useHomeIntroText(lang);
-  const imageUrl = useHomeIntroImage();
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('home_intro', lang, homeIntroDefaults);
+  const { image: imageUrl, setImage, clearImage } = useSingletonImage('home_intro', 'homeIntroImage');
 
   const current = drafts[lang] ?? stored;
   const language = HOME_INTRO_LANGUAGES.find((item) => item.id === lang)!;
@@ -57,29 +52,43 @@ export default function HomeIntroEditor() {
     setMessage('');
   };
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveHomeIntroText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('home_intro', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     setDrafts((all) => {
       const next = { ...all };
       delete next[lang];
       return next;
     });
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetHomeIntroText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('home_intro', lang, homeIntroDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     setDrafts((all) => {
       const next = { ...all };
       delete next[lang];
       return next;
     });
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   const handleImageChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -96,18 +105,20 @@ export default function HomeIntroEditor() {
     }
     try {
       const dataUrl = await fileToDataUrl(file, { maxWidth: 1200, maxHeight: 800, quality: 0.82 });
-      setImageMessage(saveHomeIntroImage(dataUrl)
-        ? 'Image updated on the home page.'
-        : 'Could not save the image — browser storage may be full.');
+      await setImage(dataUrl);
+      setImageMessage('Image updated on the home page.');
     } catch {
       setImageMessage('Could not read that image.');
     }
   };
 
-  const handleImageRemove = () => {
-    setImageMessage(resetHomeIntroImage()
-      ? 'Image removed. The placeholder is shown again.'
-      : 'Could not remove the image.');
+  const handleImageRemove = async () => {
+    try {
+      await clearImage();
+      setImageMessage('Image removed. The placeholder is shown again.');
+    } catch {
+      setImageMessage('Could not remove the image.');
+    }
   };
 
   return (
@@ -225,11 +236,11 @@ export default function HomeIntroEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasHomeIntroOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasHomeIntroOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

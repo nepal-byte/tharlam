@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme';
-import { useSettings } from '../lib/settings';import { logout } from '../lib/auth';
+import { useSchoolSettings } from '../lib/contentDb';import { logout } from '../lib/auth';
 import {
   ChevronDown,
   Globe,
@@ -23,7 +23,7 @@ interface HeaderProps {
 
 export default function Header({ sidebarOpen, setSidebarOpen }: HeaderProps) {
   const { theme, toggleTheme } = useTheme();
-  const settings = useSettings();
+  const settings = useSchoolSettings();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);

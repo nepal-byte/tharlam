@@ -1,30 +1,22 @@
 import { useState, type FormEvent } from 'react';
-import { useLocalStorage } from '../../hooks/useLocalStorage';
-import { MapPin, Phone, Mail, Clock, Send, Check, Trash2 } from 'lucide-react';
+import { MapPin, Phone, Mail, Clock, Send, Check } from 'lucide-react';
 import Section from '../Section';
 import { useLanguage } from '../../i18n';
 import { useContactInfoText } from '../../lib/contactInfoAndForm';
+import { submitContactMessage } from '../../lib/contentDb';
 
 const subjectOptions = ['general', 'admission', 'programs', 'visit', 'other'];
-
-interface ContactMessage {
-  id: string;
-  submittedAt: string;
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-}
 
 export default function ContactInfoAndForm() {
   const { lang } = useLanguage();
   const content = useContactInfoText(lang);
   
-  const [messages, setMessages] = useLocalStorage<ContactMessage[]>('tharlam-messages', []);
   const [formData, setFormData] = useState({
     name: '', email: '', subject: '', message: '',
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const fontStyle =
     lang === 'ne'
@@ -33,21 +25,20 @@ export default function ContactInfoAndForm() {
         ? { fontFamily: "'Noto Sans Tibetan', 'Monlam', sans-serif" }
         : undefined;
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const newMessage: ContactMessage = {
-      ...formData,
-      id: Date.now().toString(),
-      submittedAt: new Date().toISOString(),
-    };
-    setMessages(prev => [newMessage, ...prev]);
+    if (submitting) return;
+    setSubmitting(true);
+    setSubmitError('');
+    const message = await submitContactMessage({ ...formData, locale: lang });
+    setSubmitting(false);
+    if (message) {
+      setSubmitError(message);
+      return;
+    }
     setFormData({ name: '', email: '', subject: '', message: '' });
     setIsSubmitted(true);
     setTimeout(() => setIsSubmitted(false), 4000);
-  };
-
-  const removeMessage = (id: string) => {
-    setMessages(prev => prev.filter((m) => m.id !== id));
   };
 
   return (
@@ -140,6 +131,12 @@ export default function ContactInfoAndForm() {
               </div>
             )}
 
+            {submitError && (
+              <div className="alert alert-danger mb-6">
+                <p className="text-sm text-danger">{submitError}</p>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                 <div>
@@ -210,43 +207,13 @@ export default function ContactInfoAndForm() {
               <button
                 type="submit"
                 className="group btn btn-primary w-full sm:w-auto"
+                disabled={submitting}
               >
-                {content.form.btnSubmit}
+                {submitting ? 'Sending…' : content.form.btnSubmit}
                 <Send size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
               </button>
             </form>
 
-            {messages.length > 0 && (
-              <div className="mt-6 pt-6 border-t border-neutral-200">
-                <p className="text-xs md:text-sm text-neutral-500 mb-3">
-                  {messages.length} {content.form.messageCount}
-                </p>
-                <div className="space-y-3">
-                  {messages.slice(0, 3).map((msg) => (
-                    <div key={msg.id} className="card group p-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-semibold text-black truncate">
-                            {content.form.subjects[msg.subject] || msg.subject}
-                          </p>
-                          <p className="text-xs text-neutral-500 mt-0.5 truncate">{msg.name} • {msg.email}</p>
-                          <p className="text-xs text-neutral-400 mt-1">
-                            {new Date(msg.submittedAt).toLocaleDateString()}
-                          </p>
-                        </div>
-                        <button
-                          onClick={() => removeMessage(msg.id)}
-                          className="opacity-100 sm:opacity-0 group-hover:opacity-100 p-1.5 text-neutral-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-all"
-                          aria-label={content.form.deleteMessage}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
         

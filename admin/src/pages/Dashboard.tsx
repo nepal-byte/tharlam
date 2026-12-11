@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import Breadcrumb from '../components/Breadcrumb';
-import { getStudents, getPosts, getEvents, subscribeToDataChanges } from '../lib/storage';
+import { fetchStudents, fetchPosts, fetchEvents, useSchoolSettings } from '../lib/contentDb';
 import { classList } from '../lib/content';
 import { toLocalDateString } from '../../../shared/date';
 import ReactApexChart from 'react-apexcharts';
@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 import { useTheme } from '../theme';
-import { useSettings } from '../lib/settings';
+
 
 const classGroups: Record<string, string[]> = {
   all: classList,
@@ -37,17 +37,24 @@ export default function Dashboard() {
   const [events, setEvents] = useState<any[]>([]);
   const [group, setGroup] = useState('all');
   const { theme } = useTheme();
-  const settings = useSettings();
+  const settings = useSchoolSettings();
 
   useEffect(() => {
-    const refresh = () => {
-      setStudents(getStudents());
-      setPosts(getPosts());
-      setEvents(getEvents());
-      setIsLoaded(true);
+    let mounted = true;
+    Promise.all([fetchStudents(), fetchPosts(), fetchEvents()])
+      .then(([s, p, e]) => {
+        if (!mounted) return;
+        setStudents(s);
+        setPosts(p);
+        setEvents(e);
+        setIsLoaded(true);
+      })
+      .catch(() => {
+        if (mounted) setIsLoaded(true);
+      });
+    return () => {
+      mounted = false;
     };
-    refresh();
-    return subscribeToDataChanges(refresh);
   }, []);
 
   const stats = [

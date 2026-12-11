@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useSettings } from '../lib/settings';
+import { useSchoolSettings } from '../lib/contentDb';
 import {
   LayoutDashboard,
   Users,
@@ -27,7 +27,7 @@ const menuItems = [
 
 export default function Sidebar({ sidebarOpen, setSidebarOpen }: SidebarProps) {
   const location = useLocation();
-  const settings = useSettings();
+  const settings = useSchoolSettings();
 
   return (
     <aside

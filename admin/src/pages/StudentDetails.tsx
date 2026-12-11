@@ -3,14 +3,19 @@ import { useSearchParams } from 'react-router-dom';
 import Breadcrumb from '../components/Breadcrumb';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { classList, sections } from '../lib/content';
-import { getStudents, addStudent, deleteStudent, updateStudent, subscribeToDataChanges } from '../lib/storage';
+import {
+  fetchStudents,
+  saveStudent as saveStudentDb,
+  softDeleteStudent,
+  useSchoolSettings,
+  type AdminStudent,
+} from '../lib/contentDb';
 import { toLocalDateString } from '../../../shared/date';
 import { downloadCsv, escapeHtml, printHtml } from '../lib/export';
-import { useSettings } from '../lib/settings';
-import type { studentsData } from '../lib/content';
+
 import { Download, Plus, Search, Filter, Eye, Edit3, Trash2, X } from 'lucide-react';
 
-type Student = typeof studentsData[0];
+type Student = AdminStudent;
 
 export default function StudentDetails() {
   const [students, setStudents] = useState<Student[]>([]);
@@ -23,12 +28,16 @@ export default function StudentDetails() {
   const [showAddModal, setShowAddModal] = useState(false);
   const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
   const [exportNotice, setExportNotice] = useState('');
-  const settings = useSettings();
+  const settings = useSchoolSettings();
 
   useEffect(() => {
-    const refresh = () => setStudents(getStudents());
-    refresh();
-    return subscribeToDataChanges(refresh);
+    let mounted = true;
+    fetchStudents()
+      .then((s) => { if (mounted) setStudents(s); })
+      .catch((err) => console.error('Could not load students:', err));
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -54,10 +63,14 @@ export default function StudentDetails() {
     return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400';
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!studentToDelete) return;
-    const updated = deleteStudent(studentToDelete.id);
-    setStudents(updated);
+    try {
+      await softDeleteStudent(studentToDelete.id);
+      setStudents(await fetchStudents());
+    } catch (err) {
+      console.error('Could not delete student:', err);
+    }
     if (selectedStudent?.id === studentToDelete.id) setSelectedStudent(null);
     setStudentToDelete(null);
   };
@@ -121,16 +134,19 @@ export default function StudentDetails() {
     return `TMS-${new Date().getFullYear()}-${String(highest + 1).padStart(3, '0')}`;
   })();
 
-  const saveStudent = (data: Partial<Student>) => {
-    if (editingStudent) {
-      const updated = updateStudent(editingStudent.id, data);
-      setStudents(updated);
-      setSelectedStudent(current =>
-        current && current.id === editingStudent.id ? { ...current, ...data } : current,
-      );
-    } else {
-      addStudent(data as Omit<Student, 'id'>);
-      setStudents(getStudents());
+  const saveStudent = async (data: Partial<Student>) => {
+    try {
+      if (editingStudent) {
+        await saveStudentDb({ ...(data as Omit<Student, 'id'>), id: editingStudent.id });
+        setSelectedStudent(current =>
+          current && current.id === editingStudent.id ? { ...current, ...data } : current,
+        );
+      } else {
+        await saveStudentDb(data as Omit<Student, 'id'>);
+      }
+      setStudents(await fetchStudents());
+    } catch (err) {
+      console.error('Could not save student:', err);
     }
     setShowAddModal(false);
     setEditingStudent(null);

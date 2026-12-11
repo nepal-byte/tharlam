@@ -3,13 +3,11 @@ import { Check, RotateCcw, Save } from 'lucide-react';
 import Expenses from '../donate/Expenses'; // <-- This imports the file above
 import {
   EXPENSES_LANGUAGES,
-  hasExpensesOverride,
-  resetExpensesText,
-  saveExpensesText,
-  useExpensesText,
   type ContentLang,
   type ExpensesText,
 } from '../../lib/expenses';
+import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
+import { expensesDefaults } from '../../../../shared/expenses';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},
@@ -23,7 +21,7 @@ export default function ExpensesEditor() {
   const [lang, setLang] = useState<ContentLang>('en');
   const [drafts, setDrafts] = useState<Partial<Record<ContentLang, ExpensesText>>>({});
   const [message, setMessage] = useState('');
-  const stored = useExpensesText(lang);
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('expenses', lang, expensesDefaults);
 
   const current = drafts[lang] ?? stored;
   const language = EXPENSES_LANGUAGES.find((item) => item.id === lang)!;
@@ -60,21 +58,35 @@ export default function ExpensesEditor() {
       return next;
     });
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveExpensesText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('expenses', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     clearDraft();
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetExpensesText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('expenses', lang, expensesDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     clearDraft();
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   const textClass = 'w-full text-sm';
@@ -131,11 +143,11 @@ export default function ExpensesEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasExpensesOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasExpensesOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

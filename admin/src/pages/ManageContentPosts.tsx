@@ -3,12 +3,17 @@ import { useSearchParams } from 'react-router-dom';
 import Breadcrumb from '../components/Breadcrumb';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { categories } from '../lib/content';
-import { getPosts, updatePost, deletePost, incrementPostViews, subscribeToDataChanges } from '../lib/storage';
+import {
+  fetchPosts,
+  updatePost,
+  softDeletePost,
+  incrementPostViews,
+  type AdminPost,
+} from '../lib/contentDb';
 import { htmlToText, sanitizeHtml } from '../lib/sanitize';
-import type { postsData } from '../lib/content';
 import { Search, Filter, Eye, Edit3, Grid3X3, List, FileText, Trash2, X } from 'lucide-react';
 
-type Post = typeof postsData[0];
+type Post = AdminPost;
 
 function stripHtml(html: string): string {
   return htmlToText(html || '');
@@ -16,8 +21,7 @@ function stripHtml(html: string): string {
 
 /**
  * Posts & articles manager. Reached from the sidebar, dashboard and global
- * search because published posts are stored in localStorage alongside the
- * rest of the school data.
+ * search. Reads/writes the Supabase posts table (Pass 8).
  */
 export default function PostsSection() {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -31,9 +35,13 @@ export default function PostsSection() {
   const [postToDelete, setPostToDelete] = useState<Post | null>(null);
 
   useEffect(() => {
-    const refresh = () => setPosts(getPosts());
-    refresh();
-    return subscribeToDataChanges(refresh);
+    let mounted = true;
+    fetchPosts()
+      .then((p) => { if (mounted) setPosts(p); })
+      .catch((err) => console.error('Could not load posts:', err));
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -70,22 +78,36 @@ export default function PostsSection() {
     }
   };
 
-  const handleEdit = (post: Post, updates: Partial<Post>) => {
-    const updated = updatePost(post.id, updates);
-    setPosts(updated);
+  const handleEdit = async (post: Post, updates: Partial<Post>) => {
+    try {
+      await updatePost(post.id, updates);
+      setPosts(await fetchPosts());
+    } catch (err) {
+      console.error('Could not update post:', err);
+    }
     setEditModal(null);
   };
 
-  const handleView = (post: Post) => {
-    const updated = incrementPostViews(post.id);
-    setPosts(updated);
-    setSelectedPost(updated.find(item => item.id === post.id) || post);
+  const handleView = async (post: Post) => {
+    try {
+      await incrementPostViews(post.id);
+      const updated = await fetchPosts();
+      setPosts(updated);
+      setSelectedPost(updated.find(item => item.id === post.id) || post);
+    } catch (err) {
+      console.error('Could not record post view:', err);
+      setSelectedPost(post);
+    }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!postToDelete) return;
-    const updated = deletePost(postToDelete.id);
-    setPosts(updated);
+    try {
+      await softDeletePost(postToDelete.id);
+      setPosts(await fetchPosts());
+    } catch (err) {
+      console.error('Could not delete post:', err);
+    }
     if (selectedPost?.id === postToDelete.id) setSelectedPost(null);
     if (editModal?.id === postToDelete.id) setEditModal(null);
     setPostToDelete(null);

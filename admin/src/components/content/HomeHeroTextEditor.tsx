@@ -4,13 +4,11 @@ import HomeHeroText from '../home/HomeHeroText';
 import {
   HOME_HERO_TEXT_LANGUAGES,
   STAT_COUNT,
-  hasHomeHeroTextOverride,
-  resetHomeHeroText,
-  saveHomeHeroText,
-  useHomeHeroText,
   type ContentLang,
   type HomeHeroText as HomeHeroTextData,
 } from '../../lib/homeHeroText';
+import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
+import { homeHeroTextDefaults } from '../../../../shared/homeHeroText';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},
@@ -25,7 +23,7 @@ export default function HomeHeroTextEditor() {
   const [lang, setLang] = useState<ContentLang>('en');
   const [drafts, setDrafts] = useState<Partial<Record<ContentLang, HomeHeroTextData>>>({});
   const [message, setMessage] = useState('');
-  const stored = useHomeHeroText(lang);
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('home_hero_text', lang, homeHeroTextDefaults);
 
   const current = drafts[lang] ?? stored;
   const language = HOME_HERO_TEXT_LANGUAGES.find((item) => item.id === lang)!;
@@ -56,21 +54,35 @@ export default function HomeHeroTextEditor() {
       return next;
     });
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveHomeHeroText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('home_hero_text', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     clearDraft();
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetHomeHeroText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('home_hero_text', lang, homeHeroTextDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     clearDraft();
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   const textClass = 'w-full text-sm';
@@ -131,11 +143,11 @@ export default function HomeHeroTextEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasHomeHeroTextOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasHomeHeroTextOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

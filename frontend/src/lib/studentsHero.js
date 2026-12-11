@@ -1,42 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  CONTENT_UPDATED_EVENT,
-  getStudentsHeroText,
-  getStudentsHeroImage,
-} from '../../../shared/studentsHero';
+// Pass 7: Supabase-backed via contentDb (see contentDb.ts). Hook names/signatures preserved for components.
+import { useSingletonImage, useSingletonText } from './contentDb';
+import { studentsHeroDefaults } from '../../../shared/studentsHero';
 
 export function useStudentsHeroText(lang) {
-  const [text, setText] = useState(() => getStudentsHeroText(lang));
-
-  const refresh = useCallback(() => setText(getStudentsHeroText(lang)), [lang]);
-
-  useEffect(() => {
-    refresh();
-    window.addEventListener(CONTENT_UPDATED_EVENT, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener(CONTENT_UPDATED_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, [refresh]);
-
-  return text;
+  return useSingletonText('students_hero', lang, studentsHeroDefaults);
 }
 
 export function useStudentsHeroImage() {
-  const [image, setImage] = useState(() => getStudentsHeroImage());
-
-  const refresh = useCallback(() => setImage(getStudentsHeroImage()), []);
-
-  useEffect(() => {
-    refresh();
-    window.addEventListener(CONTENT_UPDATED_EVENT, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener(CONTENT_UPDATED_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, [refresh]);
-
-  return image;
+  return useSingletonImage('students_hero', 'studentsHeroImage');
 }

@@ -3,13 +3,11 @@ import { Check, RotateCcw, Save } from 'lucide-react';
 import ContactInfoAndForm from '../contact/ContactInfoAndForm';
 import {
   CONTACT_INFO_LANGUAGES,
-  hasContactInfoOverride,
-  resetContactInfoText,
-  saveContactInfoText,
-  useContactInfoText,
   type ContentLang,
   type ContactInfoAndFormText,
 } from '../../lib/contactInfoAndForm';
+import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
+import { contactInfoAndFormDefaults } from '../../../../shared/contactInfoForm';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},
@@ -23,7 +21,7 @@ export default function ContactInfoAndFormEditor() {
   
   const [drafts, setDrafts] = useState<Partial<Record<ContentLang, ContactInfoAndFormText>>>({});
   const [message, setMessage] = useState('');
-  const stored = useContactInfoText(lang);
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('contact_info_form', lang, contactInfoAndFormDefaults);
 
   const current = drafts[lang] ?? stored;
   const language = CONTACT_INFO_LANGUAGES.find((item) => item.id === lang)!;
@@ -67,21 +65,35 @@ export default function ContactInfoAndFormEditor() {
       return next;
     });
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveContactInfoText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('contact_info_form', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     clearDraft();
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetContactInfoText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('contact_info_form', lang, contactInfoAndFormDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     clearDraft();
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   const textClass = 'w-full text-sm';
@@ -138,11 +150,11 @@ export default function ContactInfoAndFormEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasContactInfoOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasContactInfoOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

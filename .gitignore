@@ -6,3 +6,4 @@ build/
 .env.*.local
 supabase/.temp
 supabase/.branches
+*localstorage-export*.json

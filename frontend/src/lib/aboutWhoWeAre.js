@@ -1,44 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  CONTENT_UPDATED_EVENT,
-  getAboutWhoWeAreText,
-  getAboutWhoWeAreImage,
-} from '../../../shared/aboutWhoWeAre';
+// Pass 7: Supabase-backed via contentDb (see contentDb.ts). Hook names/signatures preserved for components.
+import { useSingletonImage, useSingletonText } from './contentDb';
+import { aboutWhoWeAreDefaults } from '../../../shared/aboutWhoWeAre';
 
-/** Re-reads admin edits when they change in this tab or another tab. */
 export function useAboutWhoWeAreText(lang) {
-  const [text, setText] = useState(() => getAboutWhoWeAreText(lang));
-
-  const refresh = useCallback(() => setText(getAboutWhoWeAreText(lang)), [lang]);
-
-  useEffect(() => {
-    refresh();
-    window.addEventListener(CONTENT_UPDATED_EVENT, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener(CONTENT_UPDATED_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, [refresh]);
-
-  return text;
+  return useSingletonText('about_who_we_are', lang, aboutWhoWeAreDefaults);
 }
 
-/** Keeps the photo in sync with admin uploads. */
 export function useAboutWhoWeAreImage() {
-  const [image, setImage] = useState(() => getAboutWhoWeAreImage());
-
-  const refresh = useCallback(() => setImage(getAboutWhoWeAreImage()), []);
-
-  useEffect(() => {
-    refresh();
-    window.addEventListener(CONTENT_UPDATED_EVENT, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener(CONTENT_UPDATED_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, [refresh]);
-
-  return image;
+  return useSingletonImage('about_who_we_are', 'aboutWhoWeAreImage');
 }

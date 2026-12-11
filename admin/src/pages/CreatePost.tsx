@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Breadcrumb from '../components/Breadcrumb';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { categories } from '../lib/content';
-import { addPost, updatePost, STORAGE_KEYS } from '../lib/storage';
+import { savePost, upsertPost } from '../lib/contentDb';
 import { fileToDataUrl } from '../lib/image';
 import { toLocalDateString } from '../../../shared/date';
 import { htmlToText, sanitizeHtml } from '../lib/sanitize';
@@ -30,7 +30,7 @@ import {
   X,
 } from 'lucide-react';
 
-const DRAFT_KEY = STORAGE_KEYS.DRAFT;
+const DRAFT_KEY = 'tms_post_draft';
 const MAX_FEATURED_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_INLINE_IMAGE_BYTES = 2 * 1024 * 1024;
 
@@ -39,7 +39,7 @@ interface PostDraft {
   category: string;
   content: string;
   imagePreview: string | null;
-  savedPostId: number | null;
+  savedSlug: string | null;
   savedAt: string;
 }
 
@@ -54,7 +54,7 @@ function readDraft(): PostDraft | null {
       category: parsed.category || '',
       content: parsed.content || '',
       imagePreview: parsed.imagePreview || null,
-      savedPostId: parsed.savedPostId ?? null,
+      savedSlug: typeof parsed.savedSlug === 'string' ? parsed.savedSlug : null,
       savedAt: parsed.savedAt || new Date().toISOString(),
     };
   } catch {
@@ -73,7 +73,7 @@ export default function CreatePost() {
   const [category, setCategory] = useState(draft?.category || '');
   const [content, setContent] = useState(draft?.content || '');
   const [imagePreview, setImagePreview] = useState<string | null>(draft?.imagePreview || null);
-  const [savedPostId, setSavedPostId] = useState<number | null>(draft?.savedPostId || null);
+  const [savedSlug, setSavedSlug] = useState<string | null>(draft?.savedSlug || null);
   const [showPreview, setShowPreview] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -86,7 +86,7 @@ export default function CreatePost() {
   const inlineImageInputRef = useRef<HTMLInputElement>(null);
   const initialisedRef = useRef(false);
   const publishedRef = useRef(false);
-  const savedPostIdRef = useRef<number | null>(draft?.savedPostId || null);
+  const savedSlugRef = useRef<string | null>(draft?.savedSlug || null);
 
   useEffect(() => {
     if (editorRef.current) {
@@ -113,7 +113,7 @@ export default function CreatePost() {
         category,
         content: sanitizeHtml(content),
         imagePreview,
-        savedPostId: savedPostIdRef.current,
+        savedSlug: savedSlugRef.current,
         savedAt,
       };
       try {
@@ -224,7 +224,7 @@ export default function CreatePost() {
     return true;
   };
 
-  const handleSave = (asDraft: boolean) => {
+  const handleSave = async (asDraft: boolean) => {
     if (!validate()) return;
 
     const payload = {
@@ -238,12 +238,18 @@ export default function CreatePost() {
       status: asDraft ? 'Draft' : 'Published',
     };
 
-    if (savedPostIdRef.current) {
-      updatePost(savedPostIdRef.current, payload);
-    } else {
-      const created = addPost({ ...payload, views: 0 });
-      savedPostIdRef.current = created.id;
-      setSavedPostId(created.id);
+    try {
+      if (savedSlugRef.current) {
+        await upsertPost(savedSlugRef.current, payload);
+      } else {
+        const created = await savePost({ ...payload, views: 0 });
+        savedSlugRef.current = created.slug;
+        setSavedSlug(created.slug);
+      }
+    } catch (saveError) {
+      console.error('Could not save post:', saveError);
+      setError('Could not save the post. Please try again.');
+      return;
     }
 
     setNotice(asDraft ? 'Draft saved successfully.' : 'Post published successfully.');
@@ -266,8 +272,8 @@ export default function CreatePost() {
     setCategory('');
     setContent('');
     setImagePreview(null);
-    setSavedPostId(null);
-    savedPostIdRef.current = null;
+    setSavedSlug(null);
+    savedSlugRef.current = null;
     setError('');
     setNotice('');
     setDraftSavedAt(null);
@@ -571,7 +577,7 @@ export default function CreatePost() {
               <div className="flex justify-between">
                 <span>Status</span>
                 <span className="font-medium text-black dark:text-white">
-                  {savedPostId ? 'Saved as draft' : 'Not saved yet'}
+                  {savedSlug ? 'Saved as draft' : 'Not saved yet'}
                 </span>
               </div>
               <div className="flex justify-between">

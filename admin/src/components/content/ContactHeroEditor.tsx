@@ -3,13 +3,11 @@ import { Check, RotateCcw, Save } from 'lucide-react';
 import ContactHero from '../contact/ContactHero';
 import {
   CONTACT_HERO_LANGUAGES,
-  hasContactHeroOverride,
-  resetContactHeroText,
-  saveContactHeroText,
-  useContactHeroText,
   type ContentLang,
   type ContactHeroText,
 } from '../../lib/contactHero';
+import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
+import { contactHeroDefaults } from '../../../../shared/contactHero';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},
@@ -23,7 +21,7 @@ export default function ContactHeroEditor() {
   const [lang, setLang] = useState<ContentLang>('en');
   const [drafts, setDrafts] = useState<Partial<Record<ContentLang, ContactHeroText>>>({});
   const [message, setMessage] = useState('');
-  const stored = useContactHeroText(lang);
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('contact_hero', lang, contactHeroDefaults);
 
   const current = drafts[lang] ?? stored;
   const language = CONTACT_HERO_LANGUAGES.find((item) => item.id === lang)!;
@@ -48,21 +46,35 @@ export default function ContactHeroEditor() {
       return next;
     });
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveContactHeroText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('contact_hero', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     clearDraft();
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetContactHeroText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('contact_hero', lang, contactHeroDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     clearDraft();
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   const textClass = 'w-full text-sm';
@@ -119,11 +131,11 @@ export default function ContactHeroEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasContactHeroOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasContactHeroOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

@@ -1,24 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  CONTENT_UPDATED_EVENT,
-  getHomeCtaText,
-} from '../../../shared/homeCta';
+// Pass 7: Supabase-backed via contentDb (see contentDb.ts). Hook names/signatures preserved for components.
+import { useSingletonText } from './contentDb';
+import { homeCtaDefaults } from '../../../shared/homeCta';
 
-/** Re-reads admin edits when they change in this tab or another tab. */
 export function useHomeCtaText(lang) {
-  const [text, setText] = useState(() => getHomeCtaText(lang));
-
-  const refresh = useCallback(() => setText(getHomeCtaText(lang)), [lang]);
-
-  useEffect(() => {
-    refresh();
-    window.addEventListener(CONTENT_UPDATED_EVENT, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener(CONTENT_UPDATED_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, [refresh]);
-
-  return text;
+  return useSingletonText('home_cta', lang, homeCtaDefaults);
 }

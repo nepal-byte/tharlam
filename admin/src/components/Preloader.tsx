@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { GraduationCap } from 'lucide-react';
-import { useSettings } from '../lib/settings';
+import { useSchoolSettings } from '../lib/contentDb';
 
 export default function Preloader() {
   const [loading, setLoading] = useState(true);
-  const settings = useSettings();
+  const settings = useSchoolSettings();
 
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 800);

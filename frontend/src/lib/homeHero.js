@@ -1,44 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import {
-  CONTENT_UPDATED_EVENT,
-  getHomeHeroImage,
-  getHomeHeroText,
-} from '../../../shared/homeHero';
+// Pass 7: Supabase-backed via contentDb (see contentDb.ts). Hook names/signatures preserved for components.
+import { useSingletonImage, useSingletonText } from './contentDb';
+import { homeHeroDefaults } from '../../../shared/homeHero';
 
-/** Re-reads admin edits when they change in this tab or another tab. */
 export function useHomeHeroText(lang) {
-  const [text, setText] = useState(() => getHomeHeroText(lang));
-
-  const refresh = useCallback(() => setText(getHomeHeroText(lang)), [lang]);
-
-  useEffect(() => {
-    refresh();
-    window.addEventListener(CONTENT_UPDATED_EVENT, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener(CONTENT_UPDATED_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, [refresh]);
-
-  return text;
+  return useSingletonText('home_hero', lang, homeHeroDefaults);
 }
 
-/** Keeps the hero photo in sync with admin uploads and removals. */
 export function useHomeHeroImage() {
-  const [image, setImage] = useState(() => getHomeHeroImage());
-
-  const refresh = useCallback(() => setImage(getHomeHeroImage()), []);
-
-  useEffect(() => {
-    refresh();
-    window.addEventListener(CONTENT_UPDATED_EVENT, refresh);
-    window.addEventListener('storage', refresh);
-    return () => {
-      window.removeEventListener(CONTENT_UPDATED_EVENT, refresh);
-      window.removeEventListener('storage', refresh);
-    };
-  }, [refresh]);
-
-  return image;
+  return useSingletonImage('home_hero', 'homeHeroImage');
 }

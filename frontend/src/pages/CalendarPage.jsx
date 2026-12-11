@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import Section from '../components/Section';
 
-import { getEvents, subscribeToDataChanges } from '../lib/storage';
+import { useEvents } from '../lib/contentDb';
 import { toLocalDateString } from '../../../shared/date';
 
 const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
@@ -45,16 +45,9 @@ function getEventTypeLabel(type) {
 export default function CalendarPage() {
   const { lang } = useLanguage();
   const todayStr = toLocalDateString();
-  const [events, setEvents] = useState([]);
+  const { events, loading: eventsLoading } = useEvents();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(null);
-
-  useEffect(() => {
-    // Read from the exact same localStorage key your admin uses
-    const refresh = () => setEvents(getEvents());
-    refresh();
-    return subscribeToDataChanges(refresh);
-  }, []);
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -240,7 +233,11 @@ export default function CalendarPage() {
                 )}
               </div>
               <div className="p-5">
-                {listEvents.length > 0 ? (
+                {eventsLoading ? (
+                  <div className="text-center py-8">
+                    <p className="text-sm text-neutral-500">Loading events…</p>
+                  </div>
+                ) : listEvents.length > 0 ? (
                   <ul className="space-y-3">
                     {listEvents.map(event => (
                       <li key={event.id} className="flex items-start gap-3 p-3 rounded-xl border border-neutral-100 hover:bg-neutral-50 transition-colors">

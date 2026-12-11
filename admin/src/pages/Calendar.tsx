@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import Breadcrumb from '../components/Breadcrumb';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { getEvents, addEvent, updateEvent, deleteEvent, subscribeToDataChanges } from '../lib/storage';
+import { fetchEvents, saveEvent, softDeleteEvent, type AdminEvent } from '../lib/contentDb';
 import { toLocalDateString } from '../../../shared/date';
-import type { calendarEvents } from '../lib/content';
 import { Plus, ChevronLeft, ChevronRight, Trash2, Edit3, X, Calendar as CalendarIcon } from 'lucide-react';
 
-type Event = typeof calendarEvents[0];
+type Event = AdminEvent;
 
 const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'];
@@ -57,9 +56,13 @@ export default function Calendar() {
   const [eventToDelete, setEventToDelete] = useState<Event | null>(null);
 
   useEffect(() => {
-    const refresh = () => setEvents(getEvents());
-    refresh();
-    return subscribeToDataChanges(refresh);
+    let mounted = true;
+    fetchEvents()
+      .then((e) => { if (mounted) setEvents(e); })
+      .catch((err) => console.error('Could not load events:', err));
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const year = currentDate.getFullYear();
@@ -117,13 +120,17 @@ export default function Calendar() {
     .sort((a, b) => a.date.localeCompare(b.date));
   const listEvents = selectedDate ? selectedEvents : upcomingEvents.slice(0, 6);
 
-  const handleAddEvent = (eventData: Omit<Event, 'id'>) => {
-    if (editingEvent) {
-      updateEvent(editingEvent.id, eventData);
-    } else {
-      addEvent(eventData);
+  const handleAddEvent = async (eventData: Omit<Event, 'id'>) => {
+    try {
+      if (editingEvent) {
+        await saveEvent(eventData, editingEvent.id);
+      } else {
+        await saveEvent(eventData);
+      }
+      setEvents(await fetchEvents());
+    } catch (err) {
+      console.error('Could not save event:', err);
     }
-    setEvents(getEvents());
     setShowAddModal(false);
     setEditingEvent(null);
 
@@ -134,10 +141,14 @@ export default function Calendar() {
     }
   };
 
-  const handleDeleteEvent = () => {
+  const handleDeleteEvent = async () => {
     if (!eventToDelete) return;
-    const updated = deleteEvent(eventToDelete.id);
-    setEvents(updated);
+    try {
+      await softDeleteEvent(eventToDelete.id);
+      setEvents(await fetchEvents());
+    } catch (err) {
+      console.error('Could not delete event:', err);
+    }
     setEventToDelete(null);
   };
 

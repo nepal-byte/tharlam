@@ -1,24 +1,14 @@
-import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, Calendar, User } from 'lucide-react';
 import Section from '../components/Section';
 import { useLanguage } from '../i18n';
-import { getPostById, subscribeToDataChanges } from '../lib/storage';
+import { usePostBySlug } from '../lib/contentDb';
 import { sanitizeHtml } from '../../../shared/sanitize';
 
 export default function SinglePostPage() {
   const { id } = useParams();
   const { lang } = useLanguage();
-  const [post, setPost] = useState(null);
-
-  useEffect(() => {
-    const refresh = () => {
-      const found = getPostById(id);
-      setPost(found && found.status === 'Published' ? found : null);
-    };
-    refresh();
-    return subscribeToDataChanges(refresh);
-  }, [id]);
+  const { post, loading } = usePostBySlug(id);
 
   const fontStyle =
     lang === 'ne'
@@ -26,6 +16,16 @@ export default function SinglePostPage() {
       : lang === 'bo'
         ? { fontFamily: "'Noto Sans Tibetan', 'Monlam', sans-serif" }
         : undefined;
+
+  if (loading) {
+    return (
+      <Section>
+        <div className="empty-state">
+          <p className="text-sm text-neutral-500">Loading post…</p>
+        </div>
+      </Section>
+    );
+  }
 
   if (!post) {
     return (

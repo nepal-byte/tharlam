@@ -1,142 +1,21 @@
-You are helping migrate the Tharlam School monorepo from localStorage to Supabase.
-This is Pass 2 of 10. Do ONLY what is listed below. Do not start any other pass.
+Pass 9 of 10: Deployment Preparation.
 
-### Context from Pass 1 (already done)
-- supabase/ dir exists at repo root with config.toml, migrations/, seed.sql
-- admin/src/lib/supabase.ts and frontend/src/lib/supabase.ts exist (clients only)
-- Env vars are in place
-- No schema, no auth, no app logic yet
+Context: Pass 8 is complete. Both apps are fully connected to Supabase and running locally.
 
-### Goal of Pass 2
-Write ALL SQL migrations for the full schema + Row Level Security + triggers.
-This is the single source of truth every later pass depends on.
-NO TypeScript, NO React, NO .ts/.tsx changes. SQL only.
+Tasks:
+1. Prepare both the `admin` and `frontend` apps for production deployment (e.g., to Vercel or Netlify).
+2. Create or update `vercel.json` or `netlify.toml` files in both workspaces to handle SPA (Single Page Application) routing (so refreshing on a route like `/about` doesn't 404).
+3. Ensure the `vite.config.js` files are configured correctly for production builds (base paths, etc.).
+4. Provide a clear, step-by-step checklist for me to deploy:
+   - What exact environment variables I need to add to Vercel/Netlify.
+   - The exact build commands and output directories.
+   - Whether I should deploy them as two separate projects or one monorepo project.
+5. Update the root `README.md` with these deployment instructions.
 
-### What exists in the repo (for reference, do NOT edit these)
-shared/ contains TS types for every content entity:
-aboutCta, aboutGuidance, aboutHero, aboutRoots, aboutWhatWeDo, aboutWhoWeAre,
-admissionForm, admissionHero, contactHero, contactInfoForm, contentStore,
-donateBank, donateCta, donateHero, donateWhy, expenses, gallery,
-homeCta, homeFoundation, homeGraduates, homeHero, homeHeroText, homeIntro,
-homeLeadership, programsAcademics, programsGradeLevels, programsHero,
-studentsDistricts, studentsHero
-Plus posts, students, calendar, settings, media are referenced in admin pages.
+Verification checklist (report PASS/FAIL):
+- [ ] Deployment config files (vercel.json or netlify.toml) are created for both apps.
+- [ ] `npm run build` succeeds in both apps.
+- [ ] A step-by-step deployment guide is provided.
+- [ ] No core logic files were modified.
 
-Read the files in shared/ to learn the real field names. The schema MUST match them.
-
-### Decisions you MUST make (with rationale in comments)
-
-1. Localization strategy — pick ONE and justify:
-   a) locale column per row (en/ne/bo as separate rows)
-   b) translations JSONB column on each singleton
-   c) separate *_translations tables
-   Recommendation: (b) for singletons, (a) for collections. Confirm or override.
-
-2. Singleton vs collection — treat every shared/*Hero, *Cta, *Intro, *Guidance,
-   *WhoWeAre, *WhatWeDo, *Roots, *Foundation, *Graduates, *Leadership,
-   *Academics, *GradeLevels, *Districts, *InfoForm, *Form, *Bank, *Why,
-   gallery, expenses, settings as SINGLETONS (one row, fixed id or slug).
-   Treat posts, students, calendar_events, media, admins as COLLECTIONS.
-
-3. Draft/publish — decide: status enum ('draft','published','archived') on
-   content tables? Or publish as boolean? Recommend status enum + published_at.
-
-4. Soft delete — deleted_at timestamptz nullable on collections only.
-
-5. Admin gating — pick ONE:
-   a) app_metadata.role = 'admin' on auth.users
-   b) separate admins table linked to auth.users.id
-   Recommendation: (b) — easier to query, easier to seed, easier to audit.
-
-### Tasks
-
-1. Create migrations in order under supabase/migrations/:
-   0001_extensions.sql       → pgcrypto, uuid, citext if needed
-   0002_enums.sql            → content_status, locale, post_type, media_kind
-   0003_core.sql             → admins, settings, media
-   0004_content_singletons.sql → all singleton content tables
-   0005_collections.sql      → posts, students, calendar_events
-   0006_audit.sql            → audit_log table + trigger function
-   0007_updated_at.sql       → set_updated_at() trigger function + attach to all tables
-   0008_rls.sql              → enable RLS + ALL policies on ALL tables
-   0009_grants.sql           → grant select to anon, full to authenticated admin
-
-2. Every table must have:
-   - id uuid primary key default gen_random_uuid()
-   - created_at timestamptz not null default now()
-   - updated_at timestamptz not null default now()
-   - updated_by uuid references auth.users(id) (nullable for anon/seeded rows)
-   - For singletons: also a unique slug text not null
-
-3. Indexes:
-   - unique index on singleton slug
-   - index on posts(status, published_at), posts(slug), students(status),
-     calendar_events(starts_at), media(kind)
-
-4. RLS policy matrix — implement exactly:
-
-   | Table group          | anon                | authenticated admin |
-   |----------------------|---------------------|---------------------|
-   | content singletons   | SELECT where status='published' | ALL          |
-   | posts                | SELECT where status='published' | ALL          |
-   | students             | SELECT where status='published' | ALL          |
-   | calendar_events      | SELECT where status='published' | ALL          |
-   | media (public bucket)| SELECT              | ALL                 |
-   | media (private)      | none (signed URL only) | ALL              |
-   | settings             | SELECT              | ALL                 |
-   | audit_log            | none                | SELECT              |
-   | admins               | none                | SELECT own row      |
-
-   Admin check helper function:
-   public.is_admin() returns boolean, SECURITY DEFINER, checks admins table
-   for auth.uid(). Use it in every admin policy.
-
-5. Audit trigger: on INSERT/UPDATE/DELETE on every content + collection table,
-   write row to audit_log (table_name, row_id, action, changed_by, changed_at).
-   Skip audit on audit_log itself.
-
-6. updated_at trigger: attach set_updated_at() to every table with updated_at.
-
-7. Seed file supabase/seed.sql:
-   - Insert one row per singleton with empty/default JSON matching shared/* types
-   - Insert settings row (site name = 'Tharlam School', default_locale='en',
-     supported_locales=['en','ne','bo'])
-   - Insert NO admin user (Pass 3 handles auth seeding)
-   - Insert NO posts/students (empty collections)
-
-### Do NOT
-- Touch any .ts or .tsx file
-- Change supabase.ts clients
-- Add edge functions
-- Change env files
-- Create auth flows
-- Touch any *Editor.tsx or *Page.tsx
-
-### Verification checklist (report each PASS/FAIL with the SQL you ran)
-
-- [ ] `supabase db reset` runs clean from scratch with no errors
-- [ ] `supabase db reset` again — idempotent, still clean
-- [ ] All singleton tables exist and have exactly 1 seed row after reset
-- [ ] as anon (no JWT): SELECT from home_hero returns the published seed row
-- [ ] as anon: INSERT into home_hero returns "permission denied"
-- [ ] as anon: SELECT from admins returns 0 rows (not error)
-- [ ] as anon: SELECT from audit_log returns permission denied
-- [ ] authenticated non-admin (test user, not in admins): INSERT into home_hero
-       returns "permission denied"
-- [ ] authenticated admin (row in admins): INSERT/UPDATE/DELETE home_hero succeed
-- [ ] UPDATE on any table bumps updated_at automatically
-- [ ] Every UPDATE writes one row to audit_log
-- [ ] RLS is ENABLED (not just policies) on every table: verify via
-       pg_tables.rowsecurity = true
-- [ ] No .ts/.tsx file was modified (git diff shows only .sql + seed)
-
-### Output
-1. Full list of migration files created (paths)
-2. Final schema table (table name | rows: singleton/collection | localized? |
-   status column? | soft delete?) — one row per table
-3. RLS matrix implemented, per table
-4. Localization decision + rationale (1–2 sentences)
-5. Admin-gating decision + rationale (1–2 sentences)
-6. Verification checklist with PASS/FAIL for each
-7. `git diff --stat` output proving no TS/TSX changes
-8. Stop. Do not proceed to Pass 3.
+Stop and report the checklist when done. Do not proceed to Pass 10.

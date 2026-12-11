@@ -1,17 +1,22 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import Breadcrumb from '../components/Breadcrumb';
 import ConfirmDialog from '../components/ConfirmDialog';
-import { getSettings, saveSettings, type SettingsData } from '../lib/settings';
-import { resetSampleData } from '../lib/storage';
-import { changePassword, getCurrentUserEmail } from '../lib/auth';
+import {
+  fetchSchoolSettings,
+  saveSchoolSettings,
+  resetSampleDataDb,
+  defaultSchoolSettings,
+  type SettingsData,
+} from '../lib/contentDb';
+import { updatePassword, getCurrentUserEmail } from '../lib/auth';
 import { fileToDataUrl } from '../lib/image';
 import { Save, Upload, Camera, Trash2, KeyRound, ShieldCheck } from 'lucide-react';
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 
 export default function Settings() {
-  const [baseline, setBaseline] = useState<SettingsData>(getSettings);
-  const [settings, setSettings] = useState<SettingsData>(getSettings);
+  const [baseline, setBaseline] = useState<SettingsData>(() => ({ ...defaultSchoolSettings }));
+  const [settings, setSettings] = useState<SettingsData>(() => ({ ...defaultSchoolSettings }));
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [showResetData, setShowResetData] = useState(false);
@@ -25,9 +30,26 @@ export default function Settings() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const email = getCurrentUserEmail();
 
+  useEffect(() => {
+    let mounted = true;
+    fetchSchoolSettings()
+      .then((loaded) => {
+        if (mounted) {
+          setSettings(loaded);
+          setBaseline(loaded);
+        }
+      })
+      .catch((err) => {
+        if (mounted) setError(err instanceof Error ? err.message : 'Unable to load settings.');
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const dirty = JSON.stringify(settings) !== JSON.stringify(baseline);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setError('');
     if (!settings.schoolName.trim()) {
       setError('School name is required.');
@@ -43,7 +65,7 @@ export default function Settings() {
     }
 
     try {
-      const next = saveSettings({
+      const next = await saveSchoolSettings({
         ...settings,
         schoolName: settings.schoolName.trim(),
         schoolAddress: settings.schoolAddress.trim(),
@@ -96,7 +118,7 @@ export default function Settings() {
       .catch(() => setError('The image could not be read. Please try another file.'));
   };
 
-  const handleChangePassword = (event: React.FormEvent) => {
+  const handleChangePassword = async (event: React.FormEvent) => {
     event.preventDefault();
     setPasswordError('');
     setPasswordNotice('');
@@ -105,7 +127,7 @@ export default function Settings() {
       setPasswordError('The new passwords do not match.');
       return;
     }
-    const message = changePassword(currentPassword, newPassword);
+    const message = await updatePassword(currentPassword, newPassword);
     if (message) {
       setPasswordError(message);
       return;
@@ -118,8 +140,13 @@ export default function Settings() {
     window.setTimeout(() => setPasswordNotice(''), 5000);
   };
 
-  const handleResetData = () => {
-    resetSampleData();
+  const handleResetData = async () => {
+    try {
+      await resetSampleDataDb();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to reset sample data.');
+      return;
+    }
     window.location.reload();
   };
 

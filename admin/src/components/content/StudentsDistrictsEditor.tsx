@@ -3,13 +3,11 @@ import { Check, RotateCcw, Save } from 'lucide-react';
 import StudentsDistricts from '../districts/DistrictsAccordion';
 import {
   STUDENTS_DISTRICTS_LANGUAGES,
-  hasStudentsDistrictsOverride,
-  resetStudentsDistrictsText,
-  saveStudentsDistrictsText,
-  useStudentsDistrictsText,
   type ContentLang,
   type StudentsDistrictsText,
 } from '../../lib/studentsDistricts';
+import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
+import { studentsDistrictsDefaults } from '../../../../shared/studentsDistricts';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},
@@ -22,7 +20,7 @@ export default function StudentsDistrictsEditor() {
   const [activeDistrict, setActiveDistrict] = useState(0); // 0 to 24
   const [drafts, setDrafts] = useState<Partial<Record<ContentLang, StudentsDistrictsText>>>({});
   const [message, setMessage] = useState('');
-  const stored = useStudentsDistrictsText(lang);
+  const { text: stored, hasOverride, reload: reloadText } = useSingletonText('students_districts', lang, studentsDistrictsDefaults);
 
   const current = drafts[lang] ?? stored;
   const language = STUDENTS_DISTRICTS_LANGUAGES.find((item) => item.id === lang)!;
@@ -53,21 +51,35 @@ export default function StudentsDistrictsEditor() {
       return next;
     });
 
-  const handleSave = (event: React.FormEvent) => {
+  const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
-    const saved = saveStudentsDistrictsText(lang, current);
+    let saved = false;
+    try {
+      await saveSingletonText('students_districts', lang, current);
+      saved = true;
+    } catch {
+      saved = false;
+    }
     clearDraft();
+    if (saved) reloadText();
     setMessage(saved
       ? `Saved the ${language.label} text.`
-      : 'Could not save — browser storage may be full.');
+      : 'Could not save — please try again.');
   };
 
-  const handleReset = () => {
-    const reset = resetStudentsDistrictsText(lang);
+  const handleReset = async () => {
+    let reset = false;
+    try {
+      await resetSingletonText('students_districts', lang, studentsDistrictsDefaults);
+      reset = true;
+    } catch {
+      reset = false;
+    }
     clearDraft();
+    if (reset) reloadText();
     setMessage(reset
       ? `Reset ${language.label} to the website default.`
-      : 'Could not reset — browser storage may be full.');
+      : 'Could not reset — please try again.');
   };
 
   const textClass = 'w-full text-sm';
@@ -126,11 +138,11 @@ export default function StudentsDistrictsEditor() {
           <span className={`badge ${
             isDirty
               ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-              : hasStudentsDistrictsOverride(lang)
+              : hasOverride
                 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400'
                 : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
           }`}>
-            {isDirty ? 'UNSAVED' : hasStudentsDistrictsOverride(lang) ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
+            {isDirty ? 'UNSAVED' : hasOverride ? 'CUSTOM TEXT' : 'DEFAULT TEXT'}
           </span>
         </div>
 

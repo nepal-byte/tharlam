@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../theme';
-import { useSettings } from '../lib/settings';
-import {
-  defaultAccount,
-  getAccount,
-  login,
-  resetPassword,
-  useAuth,
-} from '../lib/auth';
+import { useSchoolSettings } from '../lib/contentDb';
+import { sendPasswordReset, signIn, useAuth } from '../lib/auth';
+
+// Seeded test admin (see admin/scripts/seed-admin.mjs) — same credentials as
+// the old localStorage demo account, now a real Supabase Auth user.
+const TEST_ADMIN_EMAIL = 'admin@tharlammj.edu.np';
+const TEST_ADMIN_PASSWORD = 'admin123';
 import {
   ArrowLeft,
   Eye,
@@ -25,7 +24,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme } = useTheme();
-  const settings = useSettings();
+  const settings = useSchoolSettings();
   const authed = useAuth();
 
   const [email, setEmail] = useState('');
@@ -35,30 +34,40 @@ export default function Login() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [showReset, setShowReset] = useState(false);
-
-  const account = getAccount();
-  const usingDefaultPassword = account.password === defaultAccount.password;
+  const [submitting, setSubmitting] = useState(false);
 
   const from = (location.state as { from?: string } | null)?.from || '/';
+
+  if (authed === null) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-body">
+        Loading…
+      </div>
+    );
+  }
 
   if (authed) {
     return <Navigate to={from} replace />;
   }
 
-  const handleLogin = (event: React.FormEvent) => {
+  const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
-    const message = login(email, password, remember);
+    if (submitting) return;
+    setSubmitting(true);
+    const message = await signIn(email, password);
+    setSubmitting(false);
     if (message) {
       setError(message);
       return;
     }
     setError('');
+    setNotice('');
     navigate(from, { replace: true });
   };
 
   const fillDemoCredentials = () => {
-    setEmail(defaultAccount.email);
-    setPassword(defaultAccount.password);
+    setEmail(TEST_ADMIN_EMAIL);
+    setPassword(TEST_ADMIN_PASSWORD);
     setError('');
   };
 
@@ -173,7 +182,7 @@ export default function Login() {
                 onClick={() => {
                   setShowReset(true);
                   setError('');
-                  setEmail((current) => current || defaultAccount.email);
+                  setEmail((current) => current || TEST_ADMIN_EMAIL);
                 }}
                 className="text-sm text-primary hover:underline"
               >
@@ -184,8 +193,9 @@ export default function Login() {
             <button
               type="submit"
               className="btn btn-primary w-full"
+              disabled={submitting}
             >
-              Sign In
+              {submitting ? 'Signing in…' : 'Sign In'}
             </button>
           </form>
 
@@ -193,19 +203,15 @@ export default function Login() {
             <div className="flex items-start gap-2">
               <ShieldCheck size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-primary" />
               <div className="flex-1">
-                <p className="text-xs font-semibold text-black dark:text-white">Demo sign-in</p>
-                <p className="mt-1 break-all font-mono text-xs text-body">{account.email}</p>
-                {usingDefaultPassword ? (
-                  <button
-                    type="button"
-                    onClick={fillDemoCredentials}
-                    className="mt-2 text-xs font-medium text-primary hover:underline"
-                  >
-                    Fill demo credentials
-                  </button>
-                ) : (
-                  <p className="mt-1 text-xs text-body">A custom password is set on this device.</p>
-                )}
+                <p className="text-xs font-semibold text-black dark:text-white">Test admin sign-in</p>
+                <p className="mt-1 break-all font-mono text-xs text-body">{TEST_ADMIN_EMAIL}</p>
+                <button
+                  type="button"
+                  onClick={fillDemoCredentials}
+                  className="mt-2 text-xs font-medium text-primary hover:underline"
+                >
+                  Fill test credentials
+                </button>
               </div>
             </div>
           </div>
@@ -228,7 +234,7 @@ export default function Login() {
             setEmail(newEmail);
             setPassword('');
             setError('');
-            setNotice('Password reset successfully. Sign in with your new password.');
+            setNotice('Password reset email sent. Check your inbox for the link to set a new password.');
           }}
         />
       )}
@@ -243,18 +249,16 @@ function ResetPasswordModal({
   onClose: () => void;
   onSuccess: (email: string) => void;
 }) {
-  const [email, setEmail] = useState(defaultAccount.email);
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [email, setEmail] = useState(TEST_ADMIN_EMAIL);
   const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (newPassword !== confirmPassword) {
-      setError('The passwords do not match.');
-      return;
-    }
-    const message = resetPassword(email, newPassword);
+    if (sending) return;
+    setSending(true);
+    const message = await sendPasswordReset(email);
+    setSending(false);
     if (message) {
       setError(message);
       return;
@@ -278,7 +282,7 @@ function ResetPasswordModal({
             </div>
             <div>
               <h3 className="font-bold text-black dark:text-white">Reset Password</h3>
-              <p className="text-xs text-body">Verify your admin email to set a new password.</p>
+              <p className="text-xs text-body">We will email you a link to set a new password.</p>
             </div>
           </div>
           <button
@@ -308,28 +312,6 @@ function ResetPasswordModal({
               required
             />
           </div>
-          <div>
-            <label className="field-label">New Password</label>
-            <input
-              type="password"
-              value={newPassword}
-              onChange={(event) => setNewPassword(event.target.value)}
-              minLength={6}
-              className="w-full text-sm"
-              required
-            />
-          </div>
-          <div>
-            <label className="field-label">Confirm New Password</label>
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              minLength={6}
-              className="w-full text-sm"
-              required
-            />
-          </div>
           <div className="flex items-center justify-end gap-3 pt-2">
             <button
               type="button"
@@ -342,8 +324,9 @@ function ResetPasswordModal({
             <button
               type="submit"
               className="btn btn-primary"
+              disabled={sending}
             >
-              RESET PASSWORD
+              {sending ? 'SENDING…' : 'SEND RESET EMAIL'}
             </button>
           </div>
         </form>
