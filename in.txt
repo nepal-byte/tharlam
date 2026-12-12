@@ -1,21 +1,16 @@
-Pass 9 of 10: Deployment Preparation.
+Pass 10 of 10: Edge Functions for Email & Monitoring.
 
-Context: Pass 8 is complete. Both apps are fully connected to Supabase and running locally.
+Context: Deployment is complete and the site is live on Vercel at https://tharlam.vercel.app/. The login works perfectly.
 
 Tasks:
-1. Prepare both the `admin` and `frontend` apps for production deployment (e.g., to Vercel or Netlify).
-2. Create or update `vercel.json` or `netlify.toml` files in both workspaces to handle SPA (Single Page Application) routing (so refreshing on a route like `/about` doesn't 404).
-3. Ensure the `vite.config.js` files are configured correctly for production builds (base paths, etc.).
-4. Provide a clear, step-by-step checklist for me to deploy:
-   - What exact environment variables I need to add to Vercel/Netlify.
-   - The exact build commands and output directories.
-   - Whether I should deploy them as two separate projects or one monorepo project.
-5. Update the root `README.md` with these deployment instructions.
+1. Create a Supabase Edge Function (Deno) for the Contact and Admission forms. When a row is inserted into `contact_messages` or `admission_applications`, the function should trigger and send an email notification to the admin using Resend.
+2. Provide the SQL snippet to set up a database webhook to trigger this edge function on INSERT.
+3. Update the README.md with instructions on how to set the Resend API key in Supabase and deploy the Edge Function.
 
 Verification checklist (report PASS/FAIL):
-- [ ] Deployment config files (vercel.json or netlify.toml) are created for both apps.
-- [ ] `npm run build` succeeds in both apps.
-- [ ] A step-by-step deployment guide is provided.
-- [ ] No core logic files were modified.
+- [ ] Edge function code is created in `supabase/functions/`.
+- [ ] Webhook trigger SQL is provided.
+- [ ] README deployment steps are clear.
+- [ ] No core TS/TSX files were modified.
 
-Stop and report the checklist when done. Do not proceed to Pass 10.
+Stop and report the checklist when done.

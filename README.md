@@ -142,3 +142,45 @@ its own domain too.
 
 Local production check before deploying: `npm run build` in both `frontend/`
 and `admin/` must pass (as does `npm run typecheck` in each).
+
+## Form email notifications (Edge Function, Pass 10)
+
+`supabase/functions/form-notifications` emails the admin (via Resend) whenever
+a row is inserted into `contact_messages` or `admission_applications`. The
+trigger is a pg_net database webhook (`supabase/migrations/0013_form_webhooks.sql`)
+that POSTs the new row with a shared secret; it is a safe no-op until the
+Vault secrets below exist.
+
+One-time setup:
+
+1. Create a Resend account/API key (resend.com → API Keys). For sending to
+   arbitrary inboxes, verify your domain in Resend and set the from-address
+   accordingly; the default `onboarding@resend.dev` only delivers to the
+   Resend account owner.
+2. Set Edge Function secrets (Supabase Dashboard → Edge Functions → Secrets,
+   or locally with the CLI already linked):
+   ```bash
+   supabase secrets set RESEND_API_KEY=re_... \
+     ADMIN_NOTIFICATION_EMAIL=you@example.com \
+     WEBHOOK_SECRET=<random-32+chars> \
+     FORM_FROM_EMAIL="Tharlam School <form@yourdomain.tld>"   # optional
+   ```
+   `WEBHOOK_SECRET` must match the Vault secret in step 4 — this is what
+   proves a call really came from the database (the publishable key alone is
+   public).
+3. Deploy the function from the repo root:
+   ```bash
+   supabase functions deploy form-notifications
+   ```
+4. Store the webhook target in Vault (Supabase Dashboard → SQL Editor):
+   ```sql
+   select vault.create_secret('https://<ref>.supabase.co/functions/v1/form-notifications', 'form_notifications_url', 'Edge Function URL');
+   select vault.create_secret('<publishable/anon key>', 'form_webhook_bearer', 'Gateway JWT for form-notifications');
+   select vault.create_secret('<same random secret as WEBHOOK_SECRET>', 'form_webhook_secret', 'Shared webhook secret');
+   ```
+5. Apply the webhook migration: `supabase db push` (enables pg_net + triggers).
+6. Test: submit the contact form on the live site. Expect the email within a
+   few seconds. Check delivery in Resend’s dashboard; check function errors
+   in Supabase Dashboard → Edge Functions → Logs, and webhook attempts in
+   the `net._http_response` table (pg_net queue). Submissions are never
+   blocked by email failures — the trigger is fire-and-forget.
