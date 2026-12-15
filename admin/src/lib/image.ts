@@ -1,24 +1,40 @@
-import { supabase } from './supabase';
+// Image uploads go to Cloudinary via unsigned upload (no API secret in the
+// browser — the upload preset is the only credential, and both env vars below
+// are public-by-design VITE_* values).
+//
+// The exported `fileToDataUrl` name/signature is preserved so existing
+// editors keep working unchanged: they pass a File plus the same
+// { maxWidth, maxHeight, quality, mimeType } options and still receive a
+// single string — now a Cloudinary `secure_url` instead of a Supabase
+// Storage URL. Callers already try/catch, and upload failures reject like
+// unreadable files did.
+//
+// Required env vars (admin/.env.local locally, Vercel env in production):
+//   VITE_CLOUDINARY_CLOUD_NAME    e.g. the cloud name from Cloudinary Dashboard
+//   VITE_CLOUDINARY_UPLOAD_PRESET unsigned preset name (e.g. "tharlam")
+// Every upload lands in the `tharlam-school` asset folder.
 
-// Pass 4: uploads go to Supabase Storage instead of base64 data URLs in
-// localStorage. The exported `fileToDataUrl` name/signature is preserved so
-// existing editors (not yet rewired) keep working unchanged: they pass a File
-// plus the same { maxWidth, maxHeight, quality, mimeType } options and still
-// receive a single string — now a public Storage URL (default bucket) or the
-// storage path (private bucket) instead of a data URL. Callers already
-// try/catch, and upload failures now reject like unreadable files did.
+const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
+const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
-export type StorageBucketId = 'public-images' | 'private-images';
+if (
+  !cloudName ||
+  !uploadPreset ||
+  cloudName.includes('placeholder') ||
+  uploadPreset.includes('placeholder')
+) {
+  throw new Error(
+    'Missing/invalid Cloudinary env vars: set VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET for this environment (see README "Image uploads (Cloudinary)" section).',
+  );
+}
+
+const CLOUDINARY_FOLDER = 'tharlam-school';
 
 interface ImageProcessOptions {
   maxWidth?: number;
   maxHeight?: number;
   quality?: number;
   mimeType?: 'image/jpeg' | 'image/png' | 'image/webp';
-  /** Target bucket. Defaults to 'public-images'; 'private-images' returns the file path. */
-  bucket?: StorageBucketId;
-  /** Folder prefix inside the bucket. Defaults to 'uploads'. */
-  pathPrefix?: string;
 }
 
 const MIME_EXTENSIONS: Record<string, string> = {
@@ -35,12 +51,11 @@ function sanitizeSegment(value: string): string {
     .replace(/\.\./g, '.');
 }
 
-function buildStoragePath(file: File, mimeType: string, pathPrefix: string): string {
+function buildUploadFilename(file: File, mimeType: string): string {
   const base = sanitizeSegment(file.name.replace(/\.[^.]+$/, '')) || 'image';
   const ext = MIME_EXTENSIONS[mimeType] ?? 'jpg';
-  const prefix = sanitizeSegment(pathPrefix) || 'uploads';
   const unique = `${Date.now()}-${crypto.randomUUID()}`;
-  return `${prefix}/${unique}-${base}.${ext}`;
+  return `${unique}-${base}.${ext}`;
 }
 
 /** Resize/compress via canvas (same processing as the old data-URL flow), yielding a Blob. */
@@ -99,45 +114,64 @@ function processImageToBlob(file: File, options: ImageProcessOptions): Promise<{
   });
 }
 
-export function getPublicUrl(bucket: StorageBucketId, path: string): string {
-  return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
-}
-
 /**
- * Upload a processed image to Storage.
- * Returns the bucket, storage path, and (for the public bucket) a public URL.
- * Requires a signed-in admin session for bucket writes (0011 policies);
- * the secret key bypasses them server-side only.
+ * Upload a processed image to Cloudinary (unsigned upload).
+ * Returns the public_id and the secure_url of the uploaded asset.
  */
 export async function uploadImage(
   file: File,
   options: ImageProcessOptions = {},
-): Promise<{ bucket: StorageBucketId; path: string; publicUrl: string }> {
-  const bucket = options.bucket ?? 'public-images';
+): Promise<{ publicId: string; publicUrl: string }> {
   const { blob, mimeType } = await processImageToBlob(file, options);
-  const path = buildStoragePath(file, mimeType, options.pathPrefix ?? 'uploads');
 
-  const { error } = await supabase.storage.from(bucket).upload(path, blob, {
-    contentType: mimeType,
-    upsert: false,
-  });
-  if (error) {
-    throw new Error(`Image upload failed: ${error.message}`);
+  const formData = new FormData();
+  formData.append('file', blob, buildUploadFilename(file, mimeType));
+  formData.append('upload_preset', uploadPreset);
+  formData.append('folder', CLOUDINARY_FOLDER);
+
+  let response: Response;
+  try {
+    response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+  } catch (error) {
+    throw new Error(
+      `Image upload failed: could not reach Cloudinary (${error instanceof Error ? error.message : String(error)})`,
+    );
   }
 
-  return { bucket, path, publicUrl: getPublicUrl(bucket, path) };
+  const payload = (await response.json().catch(() => null)) as {
+    secure_url?: unknown;
+    public_id?: unknown;
+    error?: { message?: unknown };
+  } | null;
+
+  const secureUrl = typeof payload?.secure_url === 'string' ? payload.secure_url : '';
+  if (!response.ok || !secureUrl) {
+    const detail =
+      typeof payload?.error?.message === 'string'
+        ? payload.error.message
+        : `HTTP ${response.status}`;
+    throw new Error(`Image upload failed: ${detail}`);
+  }
+
+  return {
+    publicId: typeof payload?.public_id === 'string' ? payload.public_id : '',
+    publicUrl: secureUrl,
+  };
 }
 
 /**
  * Backwards-compatible entry point used by existing editors.
  * Despite the historical name it no longer returns a data URL: it uploads to
- * Storage and returns the public URL (public bucket, the default) or the
- * storage path (private bucket), so existing <img src> usage keeps working.
+ * Cloudinary and returns the asset's secure_url, so existing <img src> usage
+ * (and DB persistence of the URL string) keeps working unchanged.
  */
 export async function fileToDataUrl(
   file: File,
   options: ImageProcessOptions = {},
 ): Promise<string> {
-  const { bucket, path, publicUrl } = await uploadImage(file, options);
-  return bucket === 'private-images' ? path : publicUrl;
+  const { publicUrl } = await uploadImage(file, options);
+  return publicUrl;
 }

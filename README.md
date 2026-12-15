@@ -98,6 +98,54 @@ for the full mapping). To export your current data:
    deduped by title+date. Embedded base64 images are uploaded to the
    `public-images` bucket and replaced with public URLs.
 
+## Image uploads (Cloudinary)
+
+Admin image uploads go to Cloudinary via **unsigned upload** — no API secret
+is ever in the browser. `admin/src/lib/image.ts` (`fileToDataUrl`, unchanged
+signature for all existing editors) resizes/compresses via canvas, then POSTs
+the blob to `https://api.cloudinary.com/v1_1/<cloud>/image/upload` with
+`upload_preset` + `folder=tharlam-school`, and returns the response's
+`secure_url` (`https://res.cloudinary.com/...`). Editors and `contentDb.ts`
+only store that URL string in the database, so no other code changed.
+Previously uploaded Supabase Storage URLs already in the DB keep working;
+the Supabase buckets/policies (migration `0011`) are intentionally left in
+place and simply no longer receive new uploads.
+
+Required env vars — **public by design** (they are baked into the admin
+bundle at build time; that is safe for an unsigned preset):
+
+| Variable | Meaning |
+| --- | --- |
+| `VITE_CLOUDINARY_CLOUD_NAME` | Cloud name from Cloudinary Dashboard (home page / Settings → Account). This is the short account name in `res.cloudinary.com/<name>/…` URLs — **not** the API key or API secret. |
+| `VITE_CLOUDINARY_UPLOAD_PRESET` | Name of an unsigned upload preset (this project uses `tharlam`). |
+
+`admin/src/lib/image.ts` fails fast at startup if either is missing or still
+a placeholder, mirroring the Supabase env check.
+
+Setup:
+
+1. Cloudinary Dashboard → Settings → Upload → **Add upload preset**: name it
+   `tharlam`, set signing mode to **Unsigned**, and — recommended — restrict
+   it to the `tharlam-school` folder. Save.
+2. Copy your **cloud name** (Dashboard home page; do not use the API
+   key/secret from Settings → API Keys).
+3. Locally, in the git-ignored `admin/.env.local`:
+
+   ```bash
+   VITE_CLOUDINARY_CLOUD_NAME=<your-cloud-name>
+   VITE_CLOUDINARY_UPLOAD_PRESET=tharlam
+   ```
+
+4. In Vercel (Project Settings → Environment Variables), add the same two
+   variables for Production (and Preview if used), then redeploy — like the
+   Supabase vars below, they are baked in at build time.
+5. Verify: log into `/admin/`, upload an image in any editor (e.g. Home Hero
+   or a post), and confirm the saved value starts with
+   `https://res.cloudinary.com/` and the image loads on the public site.
+
+**Never** put the Cloudinary API secret (or the Supabase secret/service-role
+key) in any `VITE_*` variable or in Vercel — unsigned upload needs no secret.
+
 ## Deployment (Vercel)
 
 **Recommended: one Vercel project for the whole repo** (public site at `/`,
@@ -128,7 +176,10 @@ its own domain too.
    - `VITE_SUPABASE_URL` — project URL from Supabase Dashboard →
      Project Settings → API (e.g. `https://<ref>.supabase.co`)
    - `VITE_SUPABASE_ANON_KEY` — the publishable/anon key from the same page
-   
+   - `VITE_CLOUDINARY_CLOUD_NAME` — Cloudinary cloud name (see
+     "Image uploads (Cloudinary)" above)
+   - `VITE_CLOUDINARY_UPLOAD_PRESET` — unsigned Cloudinary preset (`tharlam`)
+
    These are baked in at build time: changing them requires a redeploy.
    **Never** add the secret/service-role key to Vercel — it stays in the
    local root `.env.local` for scripts only.
