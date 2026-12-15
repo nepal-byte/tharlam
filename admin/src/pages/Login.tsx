@@ -4,10 +4,6 @@ import { useTheme } from '../theme';
 import { useSchoolSettings } from '../lib/contentDb';
 import { sendPasswordReset, signIn, useAuth } from '../lib/auth';
 
-// Seeded test admin (see admin/scripts/seed-admin.mjs) — same credentials as
-// the old localStorage demo account, now a real Supabase Auth user.
-const TEST_ADMIN_EMAIL = 'admin@tharlammj.edu.np';
-const TEST_ADMIN_PASSWORD = 'admin123';
 import {
   ArrowLeft,
   Eye,
@@ -15,7 +11,6 @@ import {
   GraduationCap,
   KeyRound,
   Moon,
-  ShieldCheck,
   Sun,
   X,
 } from 'lucide-react';
@@ -63,12 +58,6 @@ export default function Login() {
     setError('');
     setNotice('');
     navigate(from, { replace: true });
-  };
-
-  const fillDemoCredentials = () => {
-    setEmail(TEST_ADMIN_EMAIL);
-    setPassword(TEST_ADMIN_PASSWORD);
-    setError('');
   };
 
   return (
@@ -182,7 +171,6 @@ export default function Login() {
                 onClick={() => {
                   setShowReset(true);
                   setError('');
-                  setEmail((current) => current || TEST_ADMIN_EMAIL);
                 }}
                 className="text-sm text-primary hover:underline"
               >
@@ -198,23 +186,6 @@ export default function Login() {
               {submitting ? 'Signing in…' : 'Sign In'}
             </button>
           </form>
-
-          <div className="mt-6 subcard bg-gray/50 p-4 dark:border-graydark dark:bg-boxdark-2/50">
-            <div className="flex items-start gap-2">
-              <ShieldCheck size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-primary" />
-              <div className="flex-1">
-                <p className="text-xs font-semibold text-black dark:text-white">Test admin sign-in</p>
-                <p className="mt-1 break-all font-mono text-xs text-body">{TEST_ADMIN_EMAIL}</p>
-                <button
-                  type="button"
-                  onClick={fillDemoCredentials}
-                  className="mt-2 text-xs font-medium text-primary hover:underline"
-                >
-                  Fill test credentials
-                </button>
-              </div>
-            </div>
-          </div>
 
           <div className="mt-6 border-t border-border pt-6 text-center dark:border-graydark">
             <p className="text-xs text-body">Contact: {settings.contactEmail}</p>
@@ -249,7 +220,7 @@ function ResetPasswordModal({
   onClose: () => void;
   onSuccess: (email: string) => void;
 }) {
-  const [email, setEmail] = useState(TEST_ADMIN_EMAIL);
+  const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
 
