@@ -12,6 +12,7 @@ const CreatePost = lazy(() => import('./pages/CreatePost'));
 const ManageContent = lazy(() => import('./pages/ManageContent'));
 const ManageContentPosts = lazy(() => import('./pages/ManageContentPosts'));
 const Calendar = lazy(() => import('./pages/Calendar'));
+const Inbox = lazy(() => import('./pages/Inbox'));
 const Settings = lazy(() => import('./pages/Settings'));
 const Login = lazy(() => import('./pages/Login'));
 const NotFound = lazy(() => import('./pages/NotFound'));
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="manage-content" element={<ManageContent />} />
             <Route path="posts" element={<ManageContentPosts />} />
             <Route path="calendar" element={<Calendar />} />
+            <Route path="inbox" element={<Inbox />} />
             <Route path="settings" element={<Settings />} />
             <Route path="*" element={<NotFound />} />
           </Route>

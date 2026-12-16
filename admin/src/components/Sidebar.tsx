@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useSchoolSettings } from '../lib/contentDb';
+import { fetchNewSubmissionsCount } from '../lib/inbox';
 import {
   LayoutDashboard,
   Users,
@@ -9,6 +11,7 @@ import {
   Settings,
   GraduationCap,
   FileText,
+  Inbox as InboxIcon,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -23,11 +26,27 @@ const menuItems = [
   { label: 'Posts', path: '/posts', icon: FileText },
   { label: 'Manage Content', path: '/manage-content', icon: FolderOpen },
   { label: 'Calendar', path: '/calendar', icon: Calendar },
+  { label: 'Inbox', path: '/inbox', icon: InboxIcon },
 ];
 
 export default function Sidebar({ sidebarOpen, setSidebarOpen }: SidebarProps) {
   const location = useLocation();
   const settings = useSchoolSettings();
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  // Admissions still marked 'new' (contact_messages has no status column).
+  // Re-fetch on navigation so returning from the Inbox updates the badge.
+  useEffect(() => {
+    let mounted = true;
+    fetchNewSubmissionsCount()
+      .then((count) => {
+        if (mounted) setUnreadCount(count);
+      })
+      .catch((err) => console.error('Could not load inbox count:', err));
+    return () => {
+      mounted = false;
+    };
+  }, [location.pathname]);
 
   return (
     <aside
@@ -92,6 +111,14 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen }: SidebarProps) {
                     >
                       <Icon size={18} strokeWidth={isActive ? 2 : 1.75} />
                       <span>{item.label}</span>
+                      {item.path === '/inbox' && unreadCount > 0 && (
+                        <span
+                          className={`ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${isActive ? 'bg-white text-primary' : 'bg-danger text-white'}`}
+                          aria-label={`${unreadCount} new submissions`}
+                        >
+                          {unreadCount > 99 ? '99+' : unreadCount}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );
