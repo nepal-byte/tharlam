@@ -17,6 +17,8 @@ export default function ContactInfoAndForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  // Honeypot (Batch B): bots fill every field; humans never see this one.
+  const [website, setWebsite] = useState('');
 
   const fontStyle =
     lang === 'ne'
@@ -28,6 +30,10 @@ export default function ContactInfoAndForm() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitting) return;
+    if (website.trim()) {
+      setSubmitError('Submission failed. Please try again.');
+      return;
+    }
     setSubmitting(true);
     setSubmitError('');
     const message = await submitContactMessage({ ...formData, locale: lang });
@@ -138,6 +144,17 @@ export default function ContactInfoAndForm() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
+              {/* Honeypot: visually hidden and skipped by keyboard; only bots fill it. */}
+              <input
+                type="text"
+                name="website"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                style={{ display: 'none' }}
+              />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                 <div>
                   <label htmlFor="contact-name" className="form-label">

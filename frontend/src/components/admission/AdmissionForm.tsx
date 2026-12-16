@@ -17,6 +17,8 @@ export default function AdmissionForm() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  // Honeypot (Batch B): bots fill every field; humans never see this one.
+  const [website, setWebsite] = useState('');
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const fontStyle =
@@ -29,6 +31,10 @@ export default function AdmissionForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
+    if (website.trim()) {
+      setSubmitError('Submission failed. Please try again.');
+      return;
+    }
     setSubmitting(true);
     setSubmitError('');
     const message = await submitAdmissionApplication({ ...formData, locale: lang });
@@ -83,6 +89,17 @@ export default function AdmissionForm() {
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
+              {/* Honeypot: visually hidden and skipped by keyboard; only bots fill it. */}
+              <input
+                type="text"
+                name="website"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                style={{ display: 'none' }}
+              />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div>
                   <label htmlFor="admission-studentName" className="form-label">

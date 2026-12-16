@@ -26,7 +26,10 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+  // RequireAuth may redirect here with an error (e.g. signed-in non-admin).
+  const [error, setError] = useState(
+    () => (location.state as { error?: string } | null)?.error ?? '',
+  );
   const [notice, setNotice] = useState('');
   const [showReset, setShowReset] = useState(false);
   const [submitting, setSubmitting] = useState(false);
