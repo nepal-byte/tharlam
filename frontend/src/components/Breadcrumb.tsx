@@ -28,7 +28,7 @@ export default function Breadcrumb() {
       
       {/* REAL PHOTO BACKGROUND */}
       <img 
-        src="/private-images/breadcrumb-bg.JPG" 
+        src="/images/breadcrumb-bg.JPG" 
         alt="Page Background" 
         className="absolute inset-0 w-full h-full object-cover object-center"
       />

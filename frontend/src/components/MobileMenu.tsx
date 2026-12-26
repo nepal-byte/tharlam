@@ -68,7 +68,7 @@ export default function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 shrink-0 flex items-center justify-center">
               <img
-                src="/private-images/logo.png"
+                src="/images/logo.png"
                 alt={t('nav.logoAlt', 'Tharlam Logo')}
                 className="w-full h-full object-contain"
               />

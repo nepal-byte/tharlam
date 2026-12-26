@@ -28,6 +28,7 @@ Public values baked into the apps at build time (safe to expose):
 | `VITE_SUPABASE_ANON_KEY` | both | Supabase publishable/anon key |
 | `VITE_CLOUDINARY_CLOUD_NAME` | admin | Cloudinary cloud name |
 | `VITE_CLOUDINARY_UPLOAD_PRESET` | admin | Cloudinary unsigned upload preset |
+| `VITE_SENTRY_DSN` | both | Optional: Sentry DSN for error monitoring. If unset, Sentry is disabled and the apps run normally (local dev needs no DSN) |
 
 Never commit secrets. The Supabase secret/service-role key and the Cloudinary
 API secret stay out of the apps entirely (local root `.env.local` for scripts
@@ -73,7 +74,7 @@ and serves the admin under `/admin/` on the same domain as the site.
 
 1. Import the repo; leave Root Directory at the repo root, Framework "Other".
 2. Set Node.js version to **20.x**.
-3. Add the four `VITE_*` variables above (Production, and Preview if used) —
+3. Add the `VITE_*` variables above (Production, and Preview if used) —
    they are baked in at build time, so changing them requires a redeploy.
 4. In Supabase → Authentication → URL Configuration, set Site URL to your
    domain and add `https://<domain>/admin/login` as a redirect URL.

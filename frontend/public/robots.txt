@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 
 # Block the entire folder from being indexed
-Disallow: /private-images/
+Disallow: /images/

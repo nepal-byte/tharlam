@@ -63,7 +63,7 @@ export default function Navbar() {
             <Link to="/" onClick={closeAllMenus} className="flex items-center gap-2.5 group py-1">
               <div className="w-10 h-10 md:w-12 md:h-12 shrink-0 group-hover:scale-105 transition-transform flex items-center justify-center">
                 <img 
-                  src="/private-images/logo.png" 
+                  src="/images/logo.png" 
                   alt={t('nav.logoAlt', 'Tharlam Logo')} 
                   className="w-full h-full object-contain"
                 />

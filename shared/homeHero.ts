@@ -5,7 +5,7 @@ export type { ContentLang };
 export const HOME_HERO_LANGUAGES = HOME_INTRO_LANGUAGES;
 
 /** The photo shown when no photo has been uploaded in the admin. */
-export const HOME_HERO_DEFAULT_IMAGE = '/private-images/photo1.jpg';
+export const HOME_HERO_DEFAULT_IMAGE = '/images/photo1.jpg';
 
 export type HomeHeroField = 'imageLabel';
 

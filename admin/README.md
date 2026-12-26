@@ -32,6 +32,7 @@ npm run dev    # http://localhost:3001 — open via the frontend at :3000/admin/
 
 Requires `admin/.env.local` with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`,
 `VITE_CLOUDINARY_CLOUD_NAME`, and `VITE_CLOUDINARY_UPLOAD_PRESET` (public
+values), plus optional `VITE_SENTRY_DSN` for error monitoring (unset = disabled)
 values — see the root README). Start the frontend dev server too so `/admin/`
 is reachable on the same origin.
 

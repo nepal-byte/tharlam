@@ -31,7 +31,8 @@ npm run dev:local  # alternate port 5180 if 3000 is taken
 ```
 
 Requires `frontend/.env.local` with `VITE_SUPABASE_URL` and
-`VITE_SUPABASE_ANON_KEY` (public values — see the root README).
+`VITE_SUPABASE_ANON_KEY` (public values — see the root README), plus optional
+`VITE_SENTRY_DSN` for error monitoring (unset = disabled).
 
 ```bash
 npm run typecheck   # tsc --noEmit
