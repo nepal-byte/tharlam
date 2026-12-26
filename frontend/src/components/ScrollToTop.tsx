@@ -29,7 +29,7 @@ export default function ScrollToTop() {
     <button
       onClick={scrollToTop}
       // FIXED: Max size is now w-12 (48px), no more giant 64px button on big screens
-      className={`fixed bottom-6 right-6 lg:bottom-8 lg:right-8 z-50 w-10 h-10 md:w-12 md:h-12 bg-black text-white rounded-full shadow-lg hover:bg-neutral-800 hover:-translate-y-1 transition-all flex items-center justify-center ${
+      className={`fixed bottom-24 right-6 lg:bottom-28 lg:right-8 z-50 w-10 h-10 md:w-12 md:h-12 bg-black text-white rounded-full shadow-lg hover:bg-neutral-800 hover:-translate-y-1 transition-all flex items-center justify-center ${
         isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
       }`}
       aria-label="Scroll to top"
