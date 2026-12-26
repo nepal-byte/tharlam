@@ -1,9 +1,11 @@
-import { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import Breadcrumb from '../components/Breadcrumb';
 import { fetchStudents, fetchPosts, fetchEvents, useSchoolSettings } from '../lib/contentDb';
 import { classList } from '../lib/content';
 import { toLocalDateString } from '../../../shared/date';
-import ReactApexChart from 'react-apexcharts';
+// ApexCharts (~900 kB) loads lazily so the Dashboard chunk stays small;
+// it only downloads when the chart actually renders.
+const ReactApexChart = lazy(() => import('react-apexcharts'));
 import type { ApexOptions } from 'apexcharts';
 import { Link } from 'react-router-dom';
 import {
@@ -223,12 +225,20 @@ export default function Dashboard() {
           <div className="overflow-x-auto -mx-3 sm:mx-0">
             <div className="min-w-[600px] sm:min-w-0">
               {chartEnrollment.length > 0 ? (
-                <ReactApexChart
-                  options={enrollmentChartOptions}
-                  series={[{ name: 'Students', data: chartEnrollment.map(e => e.students) }]}
-                  type="bar"
-                  height={350}
-                />
+                <Suspense
+                  fallback={
+                    <div className="flex h-[350px] items-center justify-center text-sm text-body">
+                      Loading chart...
+                    </div>
+                  }
+                >
+                  <ReactApexChart
+                    options={enrollmentChartOptions}
+                    series={[{ name: 'Students', data: chartEnrollment.map(e => e.students) }]}
+                    type="bar"
+                    height={350}
+                  />
+                </Suspense>
               ) : (
                 <div className="py-24 text-center text-sm text-body">
                   No students in this class group yet.

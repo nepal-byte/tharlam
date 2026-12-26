@@ -58,6 +58,22 @@ function buildUploadFilename(file: File, mimeType: string): string {
   return `${unique}-${base}.${ext}`;
 }
 
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Reject non-images and oversized files up front (Batch D2). Previously,
+ * canvas failures fell back to uploading the RAW original file — potentially
+ * huge or a non-image — which is now an error instead.
+ */
+function validateImageFile(file: File): void {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('Please choose an image file (PNG, JPG, GIF or WEBP).');
+  }
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new Error('That image is too large. The maximum size is 10MB.');
+  }
+}
+
 /** Resize/compress via canvas (same processing as the old data-URL flow), yielding a Blob. */
 function processImageToBlob(file: File, options: ImageProcessOptions): Promise<{ blob: Blob; mimeType: string }> {
   return new Promise((resolve, reject) => {
@@ -84,7 +100,7 @@ function processImageToBlob(file: File, options: ImageProcessOptions): Promise<{
           const context = canvas.getContext('2d');
 
           if (!context) {
-            resolve({ blob: file, mimeType: file.type || mimeType });
+            reject(new Error('Image processing is not available in this browser. Please try another image.'));
             return;
           }
 
@@ -95,15 +111,14 @@ function processImageToBlob(file: File, options: ImageProcessOptions): Promise<{
           context.drawImage(image, 0, 0, width, height);
           canvas.toBlob(
             (blob) => {
-              // Fall back to the original file if canvas encoding fails.
-              resolve(blob ? { blob, mimeType } : { blob: file, mimeType: file.type || mimeType });
+              if (blob) resolve({ blob, mimeType });
+              else reject(new Error('The image could not be processed. Please try another image.'));
             },
             mimeType,
             options.quality ?? 0.82,
           );
         } catch {
-          // Fall back to uploading the original file if canvas processing fails.
-          resolve({ blob: file, mimeType: file.type || mimeType });
+          reject(new Error('The image could not be processed. Please try another image.'));
         }
       };
 
@@ -122,6 +137,7 @@ export async function uploadImage(
   file: File,
   options: ImageProcessOptions = {},
 ): Promise<{ publicId: string; publicUrl: string }> {
+  validateImageFile(file);
   const { blob, mimeType } = await processImageToBlob(file, options);
 
   const formData = new FormData();

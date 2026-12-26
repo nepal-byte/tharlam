@@ -90,7 +90,7 @@ export default function PostsSection() {
 
   const handleView = async (post: Post) => {
     try {
-      await incrementPostViews(post.id);
+      await incrementPostViews(post.slug);
       const updated = await fetchPosts();
       setPosts(updated);
       setSelectedPost(updated.find(item => item.id === post.id) || post);

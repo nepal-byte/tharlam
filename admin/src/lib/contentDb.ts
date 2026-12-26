@@ -462,12 +462,11 @@ export async function softDeletePost(id: string): Promise<void> {
   if (error) throw new Error(`Could not delete post: ${error.message}`);
 }
 
-export async function incrementPostViews(id: string): Promise<void> {
-  const { data, error } = await supabase.from('posts').select('views').eq('id', id).maybeSingle();
-  if (error) throw new Error(`Could not read post views: ${error.message}`);
-  const { error: updError } = await supabase
-    .from('posts').update({ views: (data?.views ?? 0) + 1 }).eq('id', id);
-  if (updError) throw new Error(`Could not update post views: ${updError.message}`);
+export async function incrementPostViews(slug: string): Promise<void> {
+  // Atomic increment via the SECURITY DEFINER RPC (migration 0015) —
+  // the old read-then-write lost counts under concurrent views.
+  const { error } = await supabase.rpc('increment_post_views', { post_slug: slug });
+  if (error) throw new Error(`Could not update post views: ${error.message}`);
 }
 
 function mapStudentRow(row: Record<string, unknown>): AdminStudent {
