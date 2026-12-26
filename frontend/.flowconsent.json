@@ -1,0 +1,11 @@
+{
+  "banner": "CXM4X75F-6HO19P38-7UJKYJCB",
+  "mode": "in-app",
+  "inapp": {
+    "file": "public/flowconsent/cookie-manager.js",
+    "asset_path": "/flowconsent/cookie-manager.js",
+    "base_path": "/api/flowconsent",
+    "route": "api/flowconsent/[endpoint].mjs",
+    "env_file": ".env.local"
+  }
+}

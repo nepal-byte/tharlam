@@ -2,6 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- flowconsent:start : bannière de consentement, à garder en premier dans le <head> -->
+    <script data-cfasync="false">
+    // FlowConsent — Consent Mode par défaut. PLACER AVANT tout autre script.
+    window.dataLayer=window.dataLayer||[];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('consent','default',{
+      'ad_storage':'denied',
+      'analytics_storage':'denied',
+      'ad_user_data':'denied',
+      'ad_personalization':'denied',
+      'wait_for_update':500
+    });
+    gtag('set','url_passthrough',true);
+    gtag('set','ads_data_redaction',true);
+    (function(){try{var n=navigator;if(n.globalPrivacyControl===true||n.doNotTrack==='1')return;var s=JSON.parse(localStorage.getItem('flowconsent_cfg')||'null');if(!s||!s.h)return;var m=document.cookie.match(/(?:^|;\s*)cookie_consent=([^;]*)/),r=m?m[1]:localStorage.getItem('cookie_consent');if(!r)return;try{r=decodeURIComponent(r)}catch(e){}var c=JSON.parse(r),p=c&&c.preferences;if(!p||c.configHash!==s.h||!(Date.now()-c.timestamp<s.d*864e5))return;var g=function(b){return b===true?'granted':'denied'},u={ad_storage:g(p.marketing),ad_user_data:g(p.marketing),ad_personalization:g(p.marketing),analytics_storage:g(p.analytics),personalization_storage:g(p.preferences),functionality_storage:'granted',security_storage:'granted'},o=c.googleConsentMode;if(o&&typeof o==='object')for(var k in o)if(o[k]==='granted'||o[k]==='denied')u[k]=o[k];gtag('consent','update',u)}catch(e){}})();
+    </script>
+    <script data-cfasync="false" async src="/flowconsent/cookie-manager.js?code=CXM4X75F-6HO19P38-7UJKYJCB"></script>
+    <!-- flowconsent:end -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     
     <!-- Title & SEO -->
