@@ -20,7 +20,6 @@ const links = [
   { to: '/contact', labelKey: 'nav.contact', label: 'Contact' },
   { to: '/students-districts', labelKey: 'nav.ourStudents', label: 'Our Students' },
   { to: '/calendar', labelKey: 'nav.calendar', label: 'Calendar' },
-  { to: '/admin/', href: '/admin/', labelKey: 'nav.admin', label: 'Admin' },
 ];
 
 export default function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
@@ -96,18 +95,16 @@ export default function MobileMenu({ isOpen, onClose }: MobileMenuProps) {
         {/* Navigation Links */}
         <nav className="flex-1 overflow-y-auto px-5 py-2">
           <div className="flex flex-col">
-            {links.map((link) => {
-              const className = "text-base font-medium py-4 border-b border-neutral-100 text-neutral-800 hover:text-black hover:pl-1 transition-all";
-              return link.href ? (
-                <a key={link.to} href={link.href} className={className} onClick={onClose}>
-                  {t(link.labelKey, link.label)}
-                </a>
-              ) : (
-                <Link key={link.to} to={link.to} className={className} onClick={onClose}>
-                  {t(link.labelKey, link.label)}
-                </Link>
-              );
-            })}
+            {links.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="text-base font-medium py-4 border-b border-neutral-100 text-neutral-800 hover:text-black hover:pl-1 transition-all"
+                onClick={onClose}
+              >
+                {t(link.labelKey, link.label)}
+              </Link>
+            ))}
           </div>
         </nav>
 

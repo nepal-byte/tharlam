@@ -3,3 +3,6 @@ Allow: /
 
 # Block the entire folder from being indexed
 Disallow: /images/
+
+# Admin portal — reachable by URL for staff, not for search engines
+Disallow: /admin

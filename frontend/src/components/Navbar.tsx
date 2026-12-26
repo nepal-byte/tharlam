@@ -143,13 +143,6 @@ export default function Navbar() {
                 )}
               </div>
 
-              <a
-                href="/admin/"
-                onClick={closeAllMenus}
-                className="btn btn-primary btn-sm ml-1"
-              >
-                {t('nav.admin', 'Admin')}
-              </a>
             </div>
 
             {/* Mobile Right Side */}
