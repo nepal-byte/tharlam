@@ -32,6 +32,13 @@ function htmlUtf8Charset() {
 export default defineConfig({
   base: "/admin/", // <-- ADD THIS
   plugins: [react(), tailwindcss(), htmlUtf8Charset()],
+  // shared/sanitize.ts imports dompurify; resolve it from this app's
+  // node_modules (bare-specifier resolution from shared/ would miss it).
+  resolve: {
+    alias: {
+      dompurify: fileURLToPath(new URL("./node_modules/dompurify/dist/purify.es.mjs", import.meta.url)),
+    },
+  },
   server: {
     // Allow the shared content module that lives next to admin/ and frontend/
     fs: { allow: [fileURLToPath(new URL("..", import.meta.url))] },

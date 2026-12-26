@@ -5,6 +5,13 @@ import { fileURLToPath, URL } from "node:url";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // shared/sanitize.ts imports dompurify; resolve it from this app's
+  // node_modules (bare-specifier resolution from shared/ would miss it).
+  resolve: {
+    alias: {
+      dompurify: fileURLToPath(new URL("./node_modules/dompurify/dist/purify.es.mjs", import.meta.url)),
+    },
+  },
   server: {
     // Allow the shared content module that lives next to admin/ and frontend/
     fs: { allow: [fileURLToPath(new URL("..", import.meta.url))] },

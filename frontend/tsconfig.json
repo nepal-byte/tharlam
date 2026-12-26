@@ -12,7 +12,12 @@
     "esModuleInterop": true,
     "isolatedModules": true,
     "noEmit": true,
-    "allowJs": true
+    "allowJs": true,
+    "baseUrl": ".",
+    "paths": {
+      "dompurify": ["./node_modules/dompurify/dist/purify.es.d.mts"],
+      "vitest": ["./node_modules/vitest/dist/index.d.ts"]
+    }
   },
   "include": ["src", "../shared"]
 }
