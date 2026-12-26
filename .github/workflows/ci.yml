@@ -20,6 +20,7 @@ jobs:
         run: |
           npm ci
           npm run typecheck
+          npx vitest list
           npm test
           npm run build
 
@@ -37,5 +38,6 @@ jobs:
         run: |
           npm ci
           npm run typecheck
+          npx vitest list
           npm test
           npm run build
