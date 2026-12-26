@@ -1,7 +1,5 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { HOME_INTRO_LANGUAGES, type ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang };
 
 export const STUDENTS_DISTRICTS_LANGUAGES = HOME_INTRO_LANGUAGES;
@@ -55,116 +53,12 @@ export const studentsDistrictsDefaults: Record<ContentLang, StudentsDistrictsTex
   },
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
 
-function pickOverride(value: Record<string, unknown>): StudentsDistrictsOverride {
-  const result: StudentsDistrictsOverride = {};
 
-  const title = asString(value.title);
-  if (title !== undefined) result.title = title;
 
-  if (Array.isArray(value.items)) {
-    result.items = value.items.map((entry) => {
-      const item = isRecord(entry) ? entry : {};
-      const district: DistrictItemOverride = {};
-      (['name', 'content'] as const).forEach((field) => {
-        const text = asString(item[field]);
-        if (text !== undefined) district[field] = text;
-      });
-      return district;
-    });
-  }
 
-  return result;
-}
-
-export function getStudentsDistrictsOverrides(): StudentsDistrictsOverrides {
-  const stored = readSiteContent().studentsDistricts;
-  if (!isRecord(stored)) return {};
-
-  const overrides: StudentsDistrictsOverrides = {};
-  STUDENTS_DISTRICTS_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickOverride(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
-
-export function getStudentsDistrictsText(lang: ContentLang): StudentsDistrictsText {
-  const defaults = studentsDistrictsDefaults[lang];
-  const override = getStudentsDistrictsOverrides()[lang];
-  if (!override) return defaults;
-
-  return {
-    title: override.title ?? defaults.title,
-    items: Array.from({ length: 25 }, (_, index) => {
-      const saved = override.items?.[index];
-      const fallback = defaults.items[index];
-      return {
-        name: saved?.name ?? fallback.name,
-        content: saved?.content ?? fallback.content,
-      };
-    }),
-  };
-}
-
-export function hasStudentsDistrictsOverride(lang: ContentLang): boolean {
-  return Object.keys(getStudentsDistrictsOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveStudentsDistrictsText(lang: ContentLang, text: StudentsDistrictsText): boolean {
-  const overrides = getStudentsDistrictsOverrides();
-  overrides[lang] = {
-    title: text.title,
-    items: text.items.map((item) => ({ ...item })),
-  };
-  return writeSiteContent({ ...readSiteContent(), studentsDistricts: overrides });
-}
-
-export function resetStudentsDistrictsText(lang: ContentLang): boolean {
-  const overrides = getStudentsDistrictsOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.studentsDistricts;
-  else siteContent.studentsDistricts = overrides;
-  return writeSiteContent(siteContent);
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // District Images (Shared across languages)
 // ─────────────────────────────────────────────────────────────────────────────
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
-
-export function getStudentsDistrictImages(districtIndex: number): (string | null)[] {
-  const stored = readSiteContent().studentsDistrictImages;
-  const count = DISTRICT_IMAGE_COUNTS[districtIndex] || 0;
-  
-  return Array.from({ length: count }, (_, i) => {
-    const key = `${districtIndex}-${i}`;
-    const value = isRecord(stored) ? stored[key] : null;
-    return typeof value === 'string' && IMAGE_DATA_URL.test(value) ? value : null;
-  });
-}
-
-export function saveStudentsDistrictImage(districtIndex: number, imageIndex: number, dataUrl: string): boolean {
-  if (!IMAGE_DATA_URL.test(dataUrl)) return false;
-  const stored = readSiteContent().studentsDistrictImages;
-  const next: Record<string, unknown> = isRecord(stored) ? { ...stored } : {};
-  next[`${districtIndex}-${imageIndex}`] = dataUrl;
-  return writeSiteContent({ ...readSiteContent(), studentsDistrictImages: next });
-}
-
-export function resetStudentsDistrictImage(districtIndex: number, imageIndex: number): boolean {
-  const siteContent = readSiteContent();
-  const stored = siteContent.studentsDistrictImages;
-  if (isRecord(stored)) {
-    const next: Record<string, unknown> = { ...stored };
-    delete next[`${districtIndex}-${imageIndex}`];
-    if (Object.keys(next).length === 0) delete siteContent.studentsDistrictImages;
-    else siteContent.studentsDistrictImages = next;
-  }
-  return writeSiteContent(siteContent);
-}

@@ -1,7 +1,5 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { HOME_INTRO_LANGUAGES, type ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang };
 
 export const HOME_CTA_LANGUAGES = HOME_INTRO_LANGUAGES;
@@ -42,66 +40,3 @@ export const homeCtaDefaults: Record<ContentLang, HomeCtaText> = {
     btn: 'ཐོ་འགོད་ལ་ཞུ་བ་འབུལ།',
   },
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
-
-function pickOverride(value: Record<string, unknown>): HomeCtaOverride {
-  const result: HomeCtaOverride = {};
-  (['title1', 'title2', 'body', 'btn'] as const).forEach((field) => {
-    const text = asString(value[field]);
-    if (text !== undefined) result[field] = text;
-  });
-  return result;
-}
-
-export function getHomeCtaOverrides(): HomeCtaOverrides {
-  const stored = readSiteContent().homeCta;
-  if (!isRecord(stored)) return {};
-
-  const overrides: HomeCtaOverrides = {};
-  HOME_CTA_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickOverride(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
-
-export function getHomeCtaText(lang: ContentLang): HomeCtaText {
-  const defaults = homeCtaDefaults[lang];
-  const override = getHomeCtaOverrides()[lang];
-  if (!override) return defaults;
-
-  return {
-    title1: override.title1 ?? defaults.title1,
-    title2: override.title2 ?? defaults.title2,
-    body: override.body ?? defaults.body,
-    btn: override.btn ?? defaults.btn,
-  };
-}
-
-export function hasHomeCtaOverride(lang: ContentLang): boolean {
-  return Object.keys(getHomeCtaOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveHomeCtaText(lang: ContentLang, text: HomeCtaText): boolean {
-  const overrides = getHomeCtaOverrides();
-  overrides[lang] = {
-    title1: text.title1,
-    title2: text.title2,
-    body: text.body,
-    btn: text.btn,
-  };
-  return writeSiteContent({ ...readSiteContent(), homeCta: overrides });
-}
-
-export function resetHomeCtaText(lang: ContentLang): boolean {
-  const overrides = getHomeCtaOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.homeCta;
-  else siteContent.homeCta = overrides;
-  return writeSiteContent(siteContent);
-}

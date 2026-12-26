@@ -1,7 +1,5 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { HOME_INTRO_LANGUAGES, type ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang };
 
 export const ABOUT_GUIDANCE_LANGUAGES = HOME_INTRO_LANGUAGES;
@@ -116,87 +114,3 @@ export const aboutGuidanceDefaults: Record<ContentLang, AboutGuidanceText> = {
     ],
   },
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
-
-function pickOverride(value: Record<string, unknown>): AboutGuidanceOverride {
-  const result: AboutGuidanceOverride = {};
-
-  (['eyebrow', 'title1', 'title2'] as const).forEach((field) => {
-    const text = asString(value[field]);
-    if (text !== undefined) result[field] = text;
-  });
-
-  if (Array.isArray(value.items)) {
-    result.items = value.items.map((entry) => {
-      const item = isRecord(entry) ? entry : {};
-      const guidance: GuidanceItemOverride = {};
-      (['title', 'content'] as const).forEach((field) => {
-        const text = asString(item[field]);
-        if (text !== undefined) guidance[field] = text;
-      });
-      return guidance;
-    });
-  }
-
-  return result;
-}
-
-export function getAboutGuidanceOverrides(): AboutGuidanceOverrides {
-  const stored = readSiteContent().aboutGuidance;
-  if (!isRecord(stored)) return {};
-
-  const overrides: AboutGuidanceOverrides = {};
-  ABOUT_GUIDANCE_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickOverride(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
-
-export function getAboutGuidanceText(lang: ContentLang): AboutGuidanceText {
-  const defaults = aboutGuidanceDefaults[lang];
-  const override = getAboutGuidanceOverrides()[lang];
-  if (!override) return defaults;
-
-  return {
-    eyebrow: override.eyebrow ?? defaults.eyebrow,
-    title1: override.title1 ?? defaults.title1,
-    title2: override.title2 ?? defaults.title2,
-    items: Array.from({ length: GUIDANCE_COUNT }, (_, index) => {
-      const saved = override.items?.[index];
-      const fallback = defaults.items[index];
-      return {
-        title: saved?.title ?? fallback.title,
-        content: saved?.content ?? fallback.content,
-      };
-    }),
-  };
-}
-
-export function hasAboutGuidanceOverride(lang: ContentLang): boolean {
-  return Object.keys(getAboutGuidanceOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveAboutGuidanceText(lang: ContentLang, text: AboutGuidanceText): boolean {
-  const overrides = getAboutGuidanceOverrides();
-  overrides[lang] = {
-    eyebrow: text.eyebrow,
-    title1: text.title1,
-    title2: text.title2,
-    items: text.items.map((item) => ({ ...item })),
-  };
-  return writeSiteContent({ ...readSiteContent(), aboutGuidance: overrides });
-}
-
-export function resetAboutGuidanceText(lang: ContentLang): boolean {
-  const overrides = getAboutGuidanceOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.aboutGuidance;
-  else siteContent.aboutGuidance = overrides;
-  return writeSiteContent(siteContent);
-}

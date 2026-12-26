@@ -5,7 +5,7 @@ import {
   DONATE_BANK_LANGUAGES,
   type ContentLang,
   type DonateBankText,
-} from '../../lib/donateBank';
+} from '../../../../shared/donateBank';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { donateBankDefaults } from '../../../../shared/donateBank';
 

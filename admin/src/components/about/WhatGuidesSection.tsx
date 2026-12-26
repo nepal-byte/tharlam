@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ContentLang, AboutGuidanceText as AboutGuidanceData } from '../../lib/aboutGuidance';
+import type { ContentLang, AboutGuidanceText as AboutGuidanceData } from '../../../../shared/aboutGuidance';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

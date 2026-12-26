@@ -1,7 +1,5 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { HOME_INTRO_LANGUAGES, type ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang };
 
 export const DONATE_WHY_LANGUAGES = HOME_INTRO_LANGUAGES;
@@ -104,87 +102,3 @@ export const donateWhyDefaults: Record<ContentLang, DonateWhyText> = {
     ],
   },
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
-
-function pickOverride(value: Record<string, unknown>): DonateWhyOverride {
-  const result: DonateWhyOverride = {};
-
-  (['eyebrow', 'title1', 'title2'] as const).forEach((field) => {
-    const text = asString(value[field]);
-    if (text !== undefined) result[field] = text;
-  });
-
-  if (Array.isArray(value.cards)) {
-    result.cards = value.cards.map((entry) => {
-      const item = isRecord(entry) ? entry : {};
-      const card: WhyCardOverride = {};
-      (['title', 'body'] as const).forEach((field) => {
-        const text = asString(item[field]);
-        if (text !== undefined) card[field] = text;
-      });
-      return card;
-    });
-  }
-
-  return result;
-}
-
-export function getDonateWhyOverrides(): DonateWhyOverrides {
-  const stored = readSiteContent().donateWhy;
-  if (!isRecord(stored)) return {};
-
-  const overrides: DonateWhyOverrides = {};
-  DONATE_WHY_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickOverride(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
-
-export function getDonateWhyText(lang: ContentLang): DonateWhyText {
-  const defaults = donateWhyDefaults[lang];
-  const override = getDonateWhyOverrides()[lang];
-  if (!override) return defaults;
-
-  return {
-    eyebrow: override.eyebrow ?? defaults.eyebrow,
-    title1: override.title1 ?? defaults.title1,
-    title2: override.title2 ?? defaults.title2,
-    cards: Array.from({ length: WHY_CARD_COUNT }, (_, index) => {
-      const saved = override.cards?.[index];
-      const fallback = defaults.cards[index];
-      return {
-        title: saved?.title ?? fallback.title,
-        body: saved?.body ?? fallback.body,
-      };
-    }),
-  };
-}
-
-export function hasDonateWhyOverride(lang: ContentLang): boolean {
-  return Object.keys(getDonateWhyOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveDonateWhyText(lang: ContentLang, text: DonateWhyText): boolean {
-  const overrides = getDonateWhyOverrides();
-  overrides[lang] = {
-    eyebrow: text.eyebrow,
-    title1: text.title1,
-    title2: text.title2,
-    cards: text.cards.map((card) => ({ ...card })),
-  };
-  return writeSiteContent({ ...readSiteContent(), donateWhy: overrides });
-}
-
-export function resetDonateWhyText(lang: ContentLang): boolean {
-  const overrides = getDonateWhyOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.donateWhy;
-  else siteContent.donateWhy = overrides;
-  return writeSiteContent(siteContent);
-}

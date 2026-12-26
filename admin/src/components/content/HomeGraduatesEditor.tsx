@@ -6,7 +6,7 @@ import {
   type ContentLang,
   type HomeGraduatesField,
   type HomeGraduatesText,
-} from '../../lib/homeGraduates';
+} from '../../../../shared/homeGraduates';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { homeGraduatesDefaults } from '../../../../shared/homeGraduates';
 

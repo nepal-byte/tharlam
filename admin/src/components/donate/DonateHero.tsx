@@ -1,4 +1,4 @@
-import type { ContentLang, DonateHeroText as DonateHeroData } from '../../lib/donateHero';
+import type { ContentLang, DonateHeroText as DonateHeroData } from '../../../../shared/donateHero';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

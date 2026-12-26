@@ -5,7 +5,7 @@ import {
   DONATE_CTA_LANGUAGES,
   type ContentLang,
   type DonateCtaText,
-} from '../../lib/donateCta';
+} from '../../../../shared/donateCta';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { donateCtaDefaults } from '../../../../shared/donateCta';
 

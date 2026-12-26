@@ -6,7 +6,7 @@ import {
   STAT_COUNT,
   type ContentLang,
   type HomeHeroText as HomeHeroTextData,
-} from '../../lib/homeHeroText';
+} from '../../../../shared/homeHeroText';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { homeHeroTextDefaults } from '../../../../shared/homeHeroText';
 

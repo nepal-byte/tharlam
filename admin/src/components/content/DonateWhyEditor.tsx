@@ -5,7 +5,7 @@ import {
   DONATE_WHY_LANGUAGES,
   type ContentLang,
   type DonateWhyText,
-} from '../../lib/donateWhy';
+} from '../../../../shared/donateWhy';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { donateWhyDefaults } from '../../../../shared/donateWhy';
 

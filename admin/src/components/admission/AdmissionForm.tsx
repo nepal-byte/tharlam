@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus, Minus } from 'lucide-react';
-import type { ContentLang, AdmissionFormText as AdmissionFormData } from '../../lib/admissionForm';
+import type { ContentLang, AdmissionFormText as AdmissionFormData } from '../../../../shared/admissionForm';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

@@ -5,7 +5,7 @@ import {
   ABOUT_CTA_LANGUAGES,
   type ContentLang,
   type AboutCtaText,
-} from '../../lib/aboutCta';
+} from '../../../../shared/aboutCta';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { aboutCtaDefaults } from '../../../../shared/aboutCta';
 

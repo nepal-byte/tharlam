@@ -1,7 +1,5 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { HOME_INTRO_LANGUAGES, type ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang };
 
 export const STUDENTS_HERO_LANGUAGES = HOME_INTRO_LANGUAGES;
@@ -53,90 +51,12 @@ export const studentsHeroDefaults: Record<ContentLang, StudentsHeroText> = {
   },
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
 
-function pickOverride(value: Record<string, unknown>): StudentsHeroOverride {
-  const result: StudentsHeroOverride = {};
-  (['eyebrow', 'title1', 'title2', 'p1', 'p2', 'imageLabel'] as const).forEach((field) => {
-    const text = asString(value[field]);
-    if (text !== undefined) result[field] = text;
-  });
-  return result;
-}
 
-export function getStudentsHeroOverrides(): StudentsHeroOverrides {
-  const stored = readSiteContent().studentsHero;
-  if (!isRecord(stored)) return {};
 
-  const overrides: StudentsHeroOverrides = {};
-  STUDENTS_HERO_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickOverride(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
 
-export function getStudentsHeroText(lang: ContentLang): StudentsHeroText {
-  const defaults = studentsHeroDefaults[lang];
-  const override = getStudentsHeroOverrides()[lang];
-  if (!override) return defaults;
-
-  return {
-    eyebrow: override.eyebrow ?? defaults.eyebrow,
-    title1: override.title1 ?? defaults.title1,
-    title2: override.title2 ?? defaults.title2,
-    p1: override.p1 ?? defaults.p1,
-    p2: override.p2 ?? defaults.p2,
-    imageLabel: override.imageLabel ?? defaults.imageLabel,
-  };
-}
-
-export function hasStudentsHeroOverride(lang: ContentLang): boolean {
-  return Object.keys(getStudentsHeroOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveStudentsHeroText(lang: ContentLang, text: StudentsHeroText): boolean {
-  const overrides = getStudentsHeroOverrides();
-  overrides[lang] = {
-    eyebrow: text.eyebrow,
-    title1: text.title1,
-    title2: text.title2,
-    p1: text.p1,
-    p2: text.p2,
-    imageLabel: text.imageLabel,
-  };
-  return writeSiteContent({ ...readSiteContent(), studentsHero: overrides });
-}
-
-export function resetStudentsHeroText(lang: ContentLang): boolean {
-  const overrides = getStudentsHeroOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.studentsHero;
-  else siteContent.studentsHero = overrides;
-  return writeSiteContent(siteContent);
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Students Hero Image (Shared across languages)
 // ─────────────────────────────────────────────────────────────────────────────
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
-
-export function getStudentsHeroImage(): string | null {
-  const stored = readSiteContent().studentsHeroImage;
-  return typeof stored === 'string' && IMAGE_DATA_URL.test(stored) ? stored : null;
-}
-
-export function saveStudentsHeroImage(dataUrl: string): boolean {
-  if (!IMAGE_DATA_URL.test(dataUrl)) return false;
-  return writeSiteContent({ ...readSiteContent(), studentsHeroImage: dataUrl });
-}
-
-export function resetStudentsHeroImage(): boolean {
-  const siteContent = readSiteContent();
-  delete siteContent.studentsHeroImage;
-  return writeSiteContent(siteContent);
-}

@@ -6,7 +6,7 @@ import {
   PROGRAMS_HERO_LANGUAGES,
   type ContentLang,
   type ProgramsHeroText,
-} from '../../lib/programsHero';
+} from '../../../../shared/programsHero';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
 import { programsHeroDefaults } from '../../../../shared/programsHero';
 

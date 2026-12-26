@@ -5,7 +5,7 @@ import {
   EXPENSES_LANGUAGES,
   type ContentLang,
   type ExpensesText,
-} from '../../lib/expenses';
+} from '../../../../shared/expenses';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { expensesDefaults } from '../../../../shared/expenses';
 

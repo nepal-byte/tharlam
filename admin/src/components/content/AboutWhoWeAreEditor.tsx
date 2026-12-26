@@ -6,7 +6,7 @@ import {
   ABOUT_WHO_WE_ARE_LANGUAGES,
   type ContentLang,
   type AboutWhoWeAreText,
-} from '../../lib/aboutWhoWeAre';
+} from '../../../../shared/aboutWhoWeAre';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
 import { aboutWhoWeAreDefaults } from '../../../../shared/aboutWhoWeAre';
 

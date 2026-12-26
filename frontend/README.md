@@ -1,31 +1,39 @@
-# Tharlam Manjushree School — Public Website
+# Tharlam School — Public Website
 
-React + TypeScript + Vite + Tailwind website. Content and news/events come from
-the shared browser `localStorage` used by the admin dashboard, so both apps must
-run on the same origin while developing.
+React + Vite + TypeScript + Tailwind. Content is read from Supabase
+(published rows only) and edited in the admin portal, which is served under
+`/admin/` on the same domain.
+
+## Pages
+
+Home · About · Programs · Admission · Students & Districts · Gallery ·
+Donate · Contact · Calendar · Posts (+ Privacy / Terms)
+
+## Internationalization
+
+English, Nepali, and Tibetan (`en` / `ne` / `bo`), switchable in the header.
+Settings-page content is stored per language in Supabase; interface strings
+live in `src/translations/`. The chosen language persists per browser.
+
+## Forms
+
+- **Contact** and **Admission** forms write to Supabase
+  (`contact_messages`, `admission_applications`) with a hidden honeypot field
+  for bot filtering; the admin is notified by email and can review submissions
+  in the admin Inbox.
 
 ## Run locally
 
 ```bash
 npm install
-npm run dev
+npm run dev        # http://localhost:3000 (proxies /admin to :3001)
+npm run dev:local  # alternate port 5180 if 3000 is taken
 ```
 
-The site runs at http://localhost:3000 and proxies `/admin` to the admin app on
-port 3001. Open the admin at http://localhost:3000/admin/ so both apps share the
-same `localStorage` origin.
-
-If port 3000 is already in use, run the site on port 5180 instead:
+Requires `frontend/.env.local` with `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_ANON_KEY` (public values — see the root README).
 
 ```bash
-npm run dev:local
-```
-
-Then open the admin at http://127.0.0.1:5180/admin/.
-
-## Checks
-
-```bash
-npm run typecheck
-npm run build
+npm run typecheck   # tsc --noEmit
+npm run build       # production build into dist/
 ```

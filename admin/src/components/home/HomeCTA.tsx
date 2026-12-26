@@ -1,4 +1,4 @@
-import type { ContentLang, HomeCtaText as HomeCtaTextData } from '../../lib/homeCta';
+import type { ContentLang, HomeCtaText as HomeCtaTextData } from '../../../../shared/homeCta';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

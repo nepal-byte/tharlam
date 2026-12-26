@@ -1,4 +1,4 @@
-import type { ContentLang, HomeGraduatesText } from '../../lib/homeGraduates';
+import type { ContentLang, HomeGraduatesText } from '../../../../shared/homeGraduates';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

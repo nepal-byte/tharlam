@@ -1,4 +1,4 @@
-import type { ContentLang, ProgramsGradeLevelsText as ProgramsGradeLevelsData } from '../../lib/programsGradeLevels';
+import type { ContentLang, ProgramsGradeLevelsText as ProgramsGradeLevelsData } from '../../../../shared/programsGradeLevels';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

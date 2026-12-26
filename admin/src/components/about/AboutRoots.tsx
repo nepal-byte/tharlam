@@ -1,4 +1,4 @@
-import type { ContentLang, AboutRootsText as AboutRootsTextData } from '../../lib/aboutRoots';
+import type { ContentLang, AboutRootsText as AboutRootsTextData } from '../../../../shared/aboutRoots';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

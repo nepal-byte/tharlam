@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ContentLang, AboutWhatWeDoText as AboutWhatWeDoData } from '../../lib/aboutWhatWeDo';
+import type { ContentLang, AboutWhatWeDoText as AboutWhatWeDoData } from '../../../../shared/aboutWhatWeDo';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ContentLang, DonateBankText as DonateBankData } from '../../lib/donateBank';
+import type { ContentLang, DonateBankText as DonateBankData } from '../../../../shared/donateBank';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

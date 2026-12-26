@@ -9,7 +9,7 @@ import {
   type ContentLang,
   type GalleryText,
   type CategoryKey,
-} from '../../lib/gallery';
+} from '../../../../shared/gallery';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImages } from '../../lib/contentDb';
 import { galleryDefaults } from '../../../../shared/gallery';
 

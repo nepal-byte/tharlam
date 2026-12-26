@@ -1,8 +1,6 @@
 // tharlam-school/shared/homeFoundation.ts
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import type { ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang } from './homeIntro';
 
 export const HOME_FOUNDATION_LANGUAGES: { id: ContentLang; label: string; native: string }[] = [
@@ -196,184 +194,20 @@ export const homeFoundationDefaults: HomeFoundationContent = {
 // Storage helpers — the same `site_content` record used by the home intro
 // ─────────────────────────────────────────────────────────────────────────────
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value !== 'undefined' && typeof value === 'object' && !Array.isArray(value);
-
-const TEXT_FIELDS = ['eyebrow', 'title1', 'title2', 'valuesTitle', 'imageLabel'] as const;
-
-function pickFoundationText(
-  value: Record<string, unknown>,
-  lang: ContentLang
-): Partial<FoundationText> {
-  const defaults = homeFoundationDefaults[lang];
-  const result: Partial<FoundationText> = {};
-
-  TEXT_FIELDS.forEach((field) => {
-    if (typeof value[field] === 'string') result[field] = value[field] as string;
-  });
-  if (typeof value.imageUrl === 'string') result.imageUrl = value.imageUrl;
-
-  if (Array.isArray(value.foundationItems)) {
-    result.foundationItems = value.foundationItems.map((entry, index) => {
-      const item = isRecord(entry) ? entry : {};
-      const base = defaults.foundationItems[index] ?? defaults.foundationItems[0];
-      return {
-        number: typeof item.number === 'string' ? item.number : base.number,
-        titleKey: typeof item.titleKey === 'string' ? item.titleKey : base.titleKey,
-        titleFallback: typeof item.titleFallback === 'string' ? item.titleFallback : base.titleFallback,
-        bodyKey: typeof item.bodyKey === 'string' ? item.bodyKey : base.bodyKey,
-        bodyFallback: typeof item.bodyFallback === 'string' ? item.bodyFallback : base.bodyFallback,
-      };
-    });
-  }
-
-  if (Array.isArray(value.coreValues)) {
-    result.coreValues = value.coreValues.map((entry, index) => {
-      const item = isRecord(entry) ? entry : {};
-      const base = defaults.coreValues[index] ?? defaults.coreValues[0];
-      return {
-        titleKey: typeof item.titleKey === 'string' ? item.titleKey : base.titleKey,
-        titleFallback: typeof item.titleFallback === 'string' ? item.titleFallback : base.titleFallback,
-        bodyKey: typeof item.bodyKey === 'string' ? item.bodyKey : base.bodyKey,
-        bodyFallback: typeof item.bodyFallback === 'string' ? item.bodyFallback : base.bodyFallback,
-      };
-    });
-  }
-
-  return result;
-}
 
 export type HomeFoundationOverrides = Partial<Record<ContentLang, Partial<FoundationText>>>;
 
-function legacyString(value: unknown, lang: ContentLang, fallback: string): string {
-  return isRecord(value) && typeof value[lang] === 'string' ? (value[lang] as string) : fallback;
-}
-
 /** Only the fields an admin actually edited (no defaults mixed in). */
-export function getHomeFoundationOverrides(): HomeFoundationOverrides {
-  const stored = readSiteContent().homeFoundation;
-  if (!isRecord(stored)) return {};
 
-  // Legacy format from the old single-language editor: treat flat strings as English.
-  if (TEXT_FIELDS.some((field) => typeof stored[field] === 'string')) {
-    return { en: pickFoundationText(stored, 'en') };
-  }
 
-  // Legacy format from the first translated editor: values were { en, ne, bo } objects.
-  if (TEXT_FIELDS.some((field) => isRecord(stored[field]))) {
-    const overrides: HomeFoundationOverrides = {};
-    HOME_FOUNDATION_LANGUAGES.forEach(({ id }) => {
-      const defaults = homeFoundationDefaults[id];
-      const partial: Partial<FoundationText> = {};
-      TEXT_FIELDS.forEach((field) => {
-        partial[field] = legacyString(stored[field], id, defaults[field]);
-      });
-      if (typeof stored.imageUrl === 'string') partial.imageUrl = stored.imageUrl;
-      if (Array.isArray(stored.foundationItems)) {
-        partial.foundationItems = stored.foundationItems.map((entry, index) => {
-          const item = isRecord(entry) ? entry : {};
-          const base = defaults.foundationItems[index] ?? defaults.foundationItems[0];
-          return {
-            number: typeof item.number === 'string' ? item.number : base.number,
-            titleKey: typeof item.titleKey === 'string' ? item.titleKey : base.titleKey,
-            titleFallback: legacyString(item.titleFallback, id, base.titleFallback),
-            bodyKey: typeof item.bodyKey === 'string' ? item.bodyKey : base.bodyKey,
-            bodyFallback: legacyString(item.bodyFallback, id, base.bodyFallback),
-          };
-        });
-      }
-      if (Array.isArray(stored.coreValues)) {
-        partial.coreValues = stored.coreValues.map((entry, index) => {
-          const item = isRecord(entry) ? entry : {};
-          const base = defaults.coreValues[index] ?? defaults.coreValues[0];
-          return {
-            titleKey: typeof item.titleKey === 'string' ? item.titleKey : base.titleKey,
-            titleFallback: legacyString(item.titleFallback, id, base.titleFallback),
-            bodyKey: typeof item.bodyKey === 'string' ? item.bodyKey : base.bodyKey,
-            bodyFallback: legacyString(item.bodyFallback, id, base.bodyFallback),
-          };
-        });
-      }
-      overrides[id] = partial;
-    });
-    return overrides;
-  }
 
-  const overrides: HomeFoundationOverrides = {};
-  HOME_FOUNDATION_LANGUAGES.forEach(({ id }) => {
-    const value = stored[id];
-    if (isRecord(value)) overrides[id] = pickFoundationText(value, id);
-  });
-  return overrides;
-}
-
-export function getHomeFoundation(lang: ContentLang = 'en'): FoundationText {
-  const defaults = homeFoundationDefaults[lang] ?? homeFoundationDefaults.en;
-  const override = getHomeFoundationOverrides()[lang];
-  if (!override) return defaults;
-
-  return {
-    ...defaults,
-    ...override,
-    foundationItems:
-      override.foundationItems && override.foundationItems.length > 0
-        ? defaults.foundationItems.map((item, index) => ({
-            ...item,
-            ...(override.foundationItems?.[index] ?? {}),
-          }))
-        : defaults.foundationItems,
-    coreValues:
-      override.coreValues && override.coreValues.length > 0
-        ? defaults.coreValues.map((value, index) => ({
-            ...value,
-            ...(override.coreValues?.[index] ?? {}),
-          }))
-        : defaults.coreValues,
-  };
-}
-
-export function hasHomeFoundationOverride(lang: ContentLang): boolean {
-  return Object.keys(getHomeFoundationOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveHomeFoundation(lang: ContentLang, content: FoundationText): boolean {
-  const overrides = getHomeFoundationOverrides();
-  overrides[lang] = { ...content };
-  return writeSiteContent({ ...readSiteContent(), homeFoundation: overrides });
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Section photo — shared by all languages, just like the home intro image
 // ─────────────────────────────────────────────────────────────────────────────
 
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
 
-export function getHomeFoundationImage(): string | null {
-  const stored = readSiteContent().homeFoundationImage;
-  return typeof stored === 'string' && IMAGE_DATA_URL.test(stored) ? stored : null;
-}
 
-export function saveHomeFoundationImage(dataUrl: string): boolean {
-  if (!IMAGE_DATA_URL.test(dataUrl)) return false;
-  return writeSiteContent({ ...readSiteContent(), homeFoundationImage: dataUrl });
-}
 
-export function resetHomeFoundationImage(): boolean {
-  const siteContent = readSiteContent();
-  delete siteContent.homeFoundationImage;
-  return writeSiteContent(siteContent);
-}
 
 /** Reset one language, or every language when no language is given. */
-export function resetHomeFoundation(lang?: ContentLang): boolean {
-  const siteContent = readSiteContent();
-  if (lang) {
-    const overrides = getHomeFoundationOverrides();
-    delete overrides[lang];
-    if (Object.keys(overrides).length === 0) delete siteContent.homeFoundation;
-    else siteContent.homeFoundation = overrides;
-  } else {
-    delete siteContent.homeFoundation;
-  }
-  return writeSiteContent(siteContent);
-}

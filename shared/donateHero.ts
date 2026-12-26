@@ -1,7 +1,5 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { HOME_INTRO_LANGUAGES, type ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang };
 
 export const DONATE_HERO_LANGUAGES = HOME_INTRO_LANGUAGES;
@@ -48,88 +46,12 @@ export const donateHeroDefaults: Record<ContentLang, DonateHeroText> = {
   },
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
 
-function pickOverride(value: Record<string, unknown>): DonateHeroOverride {
-  const result: DonateHeroOverride = {};
-  (['eyebrow', 'title1', 'title2', 'body', 'imageLabel'] as const).forEach((field) => {
-    const text = asString(value[field]);
-    if (text !== undefined) result[field] = text;
-  });
-  return result;
-}
 
-export function getDonateHeroOverrides(): DonateHeroOverrides {
-  const stored = readSiteContent().donateHero;
-  if (!isRecord(stored)) return {};
 
-  const overrides: DonateHeroOverrides = {};
-  DONATE_HERO_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickOverride(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
 
-export function getDonateHeroText(lang: ContentLang): DonateHeroText {
-  const defaults = donateHeroDefaults[lang];
-  const override = getDonateHeroOverrides()[lang];
-  if (!override) return defaults;
-
-  return {
-    eyebrow: override.eyebrow ?? defaults.eyebrow,
-    title1: override.title1 ?? defaults.title1,
-    title2: override.title2 ?? defaults.title2,
-    body: override.body ?? defaults.body,
-    imageLabel: override.imageLabel ?? defaults.imageLabel,
-  };
-}
-
-export function hasDonateHeroOverride(lang: ContentLang): boolean {
-  return Object.keys(getDonateHeroOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveDonateHeroText(lang: ContentLang, text: DonateHeroText): boolean {
-  const overrides = getDonateHeroOverrides();
-  overrides[lang] = {
-    eyebrow: text.eyebrow,
-    title1: text.title1,
-    title2: text.title2,
-    body: text.body,
-    imageLabel: text.imageLabel,
-  };
-  return writeSiteContent({ ...readSiteContent(), donateHero: overrides });
-}
-
-export function resetDonateHeroText(lang: ContentLang): boolean {
-  const overrides = getDonateHeroOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.donateHero;
-  else siteContent.donateHero = overrides;
-  return writeSiteContent(siteContent);
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Donate Hero Image (Shared across languages)
 // ─────────────────────────────────────────────────────────────────────────────
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
-
-export function getDonateHeroImage(): string | null {
-  const stored = readSiteContent().donateHeroImage;
-  return typeof stored === 'string' && IMAGE_DATA_URL.test(stored) ? stored : null;
-}
-
-export function saveDonateHeroImage(dataUrl: string): boolean {
-  if (!IMAGE_DATA_URL.test(dataUrl)) return false;
-  return writeSiteContent({ ...readSiteContent(), donateHeroImage: dataUrl });
-}
-
-export function resetDonateHeroImage(): boolean {
-  const siteContent = readSiteContent();
-  delete siteContent.donateHeroImage;
-  return writeSiteContent(siteContent);
-}

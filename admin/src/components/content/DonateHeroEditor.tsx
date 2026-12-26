@@ -6,7 +6,7 @@ import {
   DONATE_HERO_LANGUAGES,
   type ContentLang,
   type DonateHeroText,
-} from '../../lib/donateHero';
+} from '../../../../shared/donateHero';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
 import { donateHeroDefaults } from '../../../../shared/donateHero';
 

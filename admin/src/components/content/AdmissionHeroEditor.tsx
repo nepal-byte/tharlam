@@ -6,7 +6,7 @@ import {
   ADMISSION_HERO_LANGUAGES,
   type ContentLang,
   type AdmissionHeroText,
-} from '../../lib/admissionHero';
+} from '../../../../shared/admissionHero';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
 import { admissionHeroDefaults } from '../../../../shared/admissionHero';
 

@@ -1,4 +1,4 @@
-import type { ContentLang, ProgramsAcademicsText as ProgramsAcademicsData } from '../../lib/programsAcademics';
+import type { ContentLang, ProgramsAcademicsText as ProgramsAcademicsData } from '../../../../shared/programsAcademics';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

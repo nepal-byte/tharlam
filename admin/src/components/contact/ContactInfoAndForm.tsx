@@ -1,4 +1,4 @@
-import type { ContentLang, ContactInfoAndFormText as ContactInfoAndFormData } from '../../lib/contactInfoAndForm';
+import type { ContentLang, ContactInfoAndFormText as ContactInfoAndFormData } from '../../../../shared/contactInfoForm';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ContentLang, HomeLeadershipText } from '../../lib/homeLeadership';
+import type { ContentLang, HomeLeadershipText } from '../../../../shared/homeLeadership';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

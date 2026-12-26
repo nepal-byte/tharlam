@@ -7,7 +7,7 @@ import {
   type ContentLang,
   type HomeIntroField,
   type HomeIntroText,
-} from '../../lib/homeIntro';
+} from '../../../../shared/homeIntro';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
 import { homeIntroDefaults } from '../../../../shared/homeIntro';
 

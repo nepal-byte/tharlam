@@ -5,7 +5,7 @@ import {
   PROGRAMS_GRADE_LEVELS_LANGUAGES,
   type ContentLang,
   type ProgramsGradeLevelsText,
-} from '../../lib/programsGradeLevels';
+} from '../../../../shared/programsGradeLevels';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { programsGradeLevelsDefaults } from '../../../../shared/programsGradeLevels';
 

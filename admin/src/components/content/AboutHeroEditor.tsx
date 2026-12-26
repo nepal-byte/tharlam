@@ -6,7 +6,7 @@ import {
   ABOUT_HERO_LANGUAGES,
   type ContentLang,
   type AboutHeroText,
-} from '../../lib/aboutHero';
+} from '../../../../shared/aboutHero';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
 import { aboutHeroDefaults } from '../../../../shared/aboutHero';
 

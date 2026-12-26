@@ -1,7 +1,5 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { HOME_INTRO_LANGUAGES, type ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang };
 
 export const PROGRAMS_ACADEMICS_LANGUAGES = HOME_INTRO_LANGUAGES;
@@ -97,108 +95,12 @@ export const programsAcademicsDefaults: Record<ContentLang, ProgramsAcademicsTex
   },
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
 
-function pickOverride(value: Record<string, unknown>): ProgramsAcademicsOverride {
-  const result: ProgramsAcademicsOverride = {};
-  
-  (['eyebrow', 'title1', 'title2', 'imageLabel', 'alignmentTitle', 'alignmentBody', 'subjectsTitle', 'subjectsIntro', 'teachingTitle', 'teachingBody'] as const).forEach((field) => {
-    const text = asString(value[field]);
-    if (text !== undefined) result[field] = text;
-  });
 
-  if (Array.isArray(value.subjectsItems)) {
-    result.subjectsItems = value.subjectsItems.map(asString);
-  }
 
-  return result;
-}
 
-export function getProgramsAcademicsOverrides(): ProgramsAcademicsOverrides {
-  const stored = readSiteContent().programsAcademics;
-  if (!isRecord(stored)) return {};
-
-  const overrides: ProgramsAcademicsOverrides = {};
-  PROGRAMS_ACADEMICS_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickOverride(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
-
-export function getProgramsAcademicsText(lang: ContentLang): ProgramsAcademicsText {
-  const defaults = programsAcademicsDefaults[lang];
-  const override = getProgramsAcademicsOverrides()[lang];
-  if (!override) return defaults;
-
-  return {
-    eyebrow: override.eyebrow ?? defaults.eyebrow,
-    title1: override.title1 ?? defaults.title1,
-    title2: override.title2 ?? defaults.title2,
-    imageLabel: override.imageLabel ?? defaults.imageLabel,
-    alignmentTitle: override.alignmentTitle ?? defaults.alignmentTitle,
-    alignmentBody: override.alignmentBody ?? defaults.alignmentBody,
-    subjectsTitle: override.subjectsTitle ?? defaults.subjectsTitle,
-    subjectsIntro: override.subjectsIntro ?? defaults.subjectsIntro,
-    subjectsItems: Array.from({ length: SUBJECT_COUNT }, (_, index) => {
-      return override.subjectsItems?.[index] ?? defaults.subjectsItems[index];
-    }),
-    teachingTitle: override.teachingTitle ?? defaults.teachingTitle,
-    teachingBody: override.teachingBody ?? defaults.teachingBody,
-  };
-}
-
-export function hasProgramsAcademicsOverride(lang: ContentLang): boolean {
-  return Object.keys(getProgramsAcademicsOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveProgramsAcademicsText(lang: ContentLang, text: ProgramsAcademicsText): boolean {
-  const overrides = getProgramsAcademicsOverrides();
-  overrides[lang] = {
-    eyebrow: text.eyebrow,
-    title1: text.title1,
-    title2: text.title2,
-    imageLabel: text.imageLabel,
-    alignmentTitle: text.alignmentTitle,
-    alignmentBody: text.alignmentBody,
-    subjectsTitle: text.subjectsTitle,
-    subjectsIntro: text.subjectsIntro,
-    subjectsItems: [...text.subjectsItems],
-    teachingTitle: text.teachingTitle,
-    teachingBody: text.teachingBody,
-  };
-  return writeSiteContent({ ...readSiteContent(), programsAcademics: overrides });
-}
-
-export function resetProgramsAcademicsText(lang: ContentLang): boolean {
-  const overrides = getProgramsAcademicsOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.programsAcademics;
-  else siteContent.programsAcademics = overrides;
-  return writeSiteContent(siteContent);
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Programs Academics Image (Shared across languages)
 // ─────────────────────────────────────────────────────────────────────────────
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
-
-export function getProgramsAcademicsImage(): string | null {
-  const stored = readSiteContent().programsAcademicsImage;
-  return typeof stored === 'string' && IMAGE_DATA_URL.test(stored) ? stored : null;
-}
-
-export function saveProgramsAcademicsImage(dataUrl: string): boolean {
-  if (!IMAGE_DATA_URL.test(dataUrl)) return false;
-  return writeSiteContent({ ...readSiteContent(), programsAcademicsImage: dataUrl });
-}
-
-export function resetProgramsAcademicsImage(): boolean {
-  const siteContent = readSiteContent();
-  delete siteContent.programsAcademicsImage;
-  return writeSiteContent(siteContent);
-}

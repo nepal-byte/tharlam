@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ContentLang, StudentsDistrictsText as StudentsDistrictsData } from '../../lib/studentsDistricts';
+import type { ContentLang, StudentsDistrictsText as StudentsDistrictsData } from '../../../../shared/studentsDistricts';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

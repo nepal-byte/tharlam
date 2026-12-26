@@ -1,4 +1,4 @@
-import type { ContentLang, AdmissionHeroText as AdmissionHeroData } from '../../lib/admissionHero';
+import type { ContentLang, AdmissionHeroText as AdmissionHeroData } from '../../../../shared/admissionHero';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

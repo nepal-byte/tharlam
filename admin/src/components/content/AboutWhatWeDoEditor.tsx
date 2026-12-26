@@ -5,7 +5,7 @@ import {
   ABOUT_WHAT_WE_DO_LANGUAGES,
   type ContentLang,
   type AboutWhatWeDoText,
-} from '../../lib/aboutWhatWeDo';
+} from '../../../../shared/aboutWhatWeDo';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { aboutWhatWeDoDefaults } from '../../../../shared/aboutWhatWeDo';
 

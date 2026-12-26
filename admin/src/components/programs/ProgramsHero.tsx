@@ -1,4 +1,4 @@
-import type { ContentLang, ProgramsHeroText as ProgramsHeroData } from '../../lib/programsHero';
+import type { ContentLang, ProgramsHeroText as ProgramsHeroData } from '../../../../shared/programsHero';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

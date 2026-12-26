@@ -6,7 +6,7 @@ import {
   HOME_LEADERSHIP_LANGUAGES,
   type ContentLang,
   type HomeLeadershipText,
-} from '../../lib/homeLeadership';
+} from '../../../../shared/homeLeadership';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImages } from '../../lib/contentDb';
 import { homeLeadershipDefaults } from '../../../../shared/homeLeadership';
 

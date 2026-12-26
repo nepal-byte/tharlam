@@ -7,7 +7,7 @@ import {
   HOME_FOUNDATION_LANGUAGES,
   type ContentLang,
   type FoundationText,
-} from '../../lib/homeFoundation';
+} from '../../../../shared/homeFoundation';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
 import { homeFoundationDefaults } from '../../../../shared/homeFoundation';
 

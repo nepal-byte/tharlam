@@ -5,7 +5,7 @@ import {
   ABOUT_ROOTS_LANGUAGES,
   type ContentLang,
   type AboutRootsText,
-} from '../../lib/aboutRoots';
+} from '../../../../shared/aboutRoots';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { aboutRootsDefaults } from '../../../../shared/aboutRoots';
 

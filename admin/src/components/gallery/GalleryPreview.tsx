@@ -1,5 +1,5 @@
-import type { ContentLang, GalleryText as GalleryData } from '../../lib/gallery';
-import { GALLERY_ITEMS_CONFIG, CATEGORY_KEYS } from '../../lib/gallery';
+import type { ContentLang, GalleryText as GalleryData } from '../../../../shared/gallery';
+import { GALLERY_ITEMS_CONFIG, CATEGORY_KEYS } from '../../../../shared/gallery';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

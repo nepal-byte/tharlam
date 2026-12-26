@@ -1,7 +1,5 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { HOME_INTRO_LANGUAGES, type ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang };
 
 export const HOME_LEADERSHIP_LANGUAGES = HOME_INTRO_LANGUAGES;
@@ -174,123 +172,12 @@ export const homeLeadershipDefaults: Record<ContentLang, HomeLeadershipText> = {
   },
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
 
-function pickOverride(value: Record<string, unknown>): HomeLeadershipOverride {
-  const result: HomeLeadershipOverride = {};
 
-  (['eyebrow', 'title1', 'title2'] as const).forEach((field) => {
-    const text = asString(value[field]);
-    if (text !== undefined) result[field] = text;
-  });
 
-  if (Array.isArray(value.leaders)) {
-    result.leaders = value.leaders.map((entry) => {
-      const item = isRecord(entry) ? entry : {};
-      const leader: LeaderOverride = {};
-      (['name', 'role', 'imageLabel', 'inspiration'] as const).forEach((field) => {
-        const text = asString(item[field]);
-        if (text !== undefined) leader[field] = text;
-      });
-      if (Array.isArray(item.message)) leader.message = item.message.map(asString);
-      return leader;
-    });
-  }
 
-  return result;
-}
-
-export function getHomeLeadershipOverrides(): HomeLeadershipOverrides {
-  const stored = readSiteContent().homeLeadership;
-  if (!isRecord(stored)) return {};
-
-  const overrides: HomeLeadershipOverrides = {};
-  HOME_LEADERSHIP_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickOverride(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
-
-export function getHomeLeadershipText(lang: ContentLang): HomeLeadershipText {
-  const defaults = homeLeadershipDefaults[lang];
-  const override = getHomeLeadershipOverrides()[lang];
-  if (!override) return defaults;
-
-  return {
-    eyebrow: override.eyebrow ?? defaults.eyebrow,
-    title1: override.title1 ?? defaults.title1,
-    title2: override.title2 ?? defaults.title2,
-    leaders: defaults.leaders.map((leader, index) => {
-      const saved = override.leaders?.[index];
-      return {
-        name: saved?.name ?? leader.name,
-        role: saved?.role ?? leader.role,
-        imageLabel: saved?.imageLabel ?? leader.imageLabel,
-        message: leader.message.map((paragraph, i) => saved?.message?.[i] ?? paragraph),
-        inspiration: saved?.inspiration ?? leader.inspiration,
-      };
-    }),
-  };
-}
-
-export function hasHomeLeadershipOverride(lang: ContentLang): boolean {
-  return Object.keys(getHomeLeadershipOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveHomeLeadershipText(lang: ContentLang, text: HomeLeadershipText): boolean {
-  const overrides = getHomeLeadershipOverrides();
-  overrides[lang] = {
-    eyebrow: text.eyebrow,
-    title1: text.title1,
-    title2: text.title2,
-    leaders: text.leaders.map((leader) => ({ ...leader, message: [...leader.message] })),
-  };
-  return writeSiteContent({ ...readSiteContent(), homeLeadership: overrides });
-}
-
-export function resetHomeLeadershipText(lang: ContentLang): boolean {
-  const overrides = getHomeLeadershipOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.homeLeadership;
-  else siteContent.homeLeadership = overrides;
-  return writeSiteContent(siteContent);
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Leader photos — one per leader, shared by all languages
 // ─────────────────────────────────────────────────────────────────────────────
-
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
-
-export function getHomeLeadershipImages(): (string | null)[] {
-  const stored = readSiteContent().homeLeadershipImages;
-  return Array.from({ length: LEADER_COUNT }, (_, index) => {
-    const value = isRecord(stored) ? stored[String(index)] : null;
-    return typeof value === 'string' && IMAGE_DATA_URL.test(value) ? value : null;
-  });
-}
-
-export function saveHomeLeadershipImage(index: number, dataUrl: string): boolean {
-  if (!IMAGE_DATA_URL.test(dataUrl)) return false;
-  const stored = readSiteContent().homeLeadershipImages;
-  const next: Record<string, unknown> = isRecord(stored) ? { ...stored } : {};
-  next[String(index)] = dataUrl;
-  return writeSiteContent({ ...readSiteContent(), homeLeadershipImages: next });
-}
-
-export function resetHomeLeadershipImage(index: number): boolean {
-  const siteContent = readSiteContent();
-  const stored = siteContent.homeLeadershipImages;
-  if (isRecord(stored)) {
-    const next: Record<string, unknown> = { ...stored };
-    delete next[String(index)];
-    if (Object.keys(next).length === 0) delete siteContent.homeLeadershipImages;
-    else siteContent.homeLeadershipImages = next;
-  }
-  return writeSiteContent(siteContent);
-}

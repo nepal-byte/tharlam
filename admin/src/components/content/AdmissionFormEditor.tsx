@@ -6,7 +6,7 @@ import {
   GRADE_KEYS,
   type ContentLang,
   type AdmissionFormText,
-} from '../../lib/admissionForm';
+} from '../../../../shared/admissionForm';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { admissionFormDefaults } from '../../../../shared/admissionForm';
 

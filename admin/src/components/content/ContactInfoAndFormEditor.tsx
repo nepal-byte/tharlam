@@ -5,7 +5,7 @@ import {
   CONTACT_INFO_LANGUAGES,
   type ContentLang,
   type ContactInfoAndFormText,
-} from '../../lib/contactInfoAndForm';
+} from '../../../../shared/contactInfoForm';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { contactInfoAndFormDefaults } from '../../../../shared/contactInfoForm';
 

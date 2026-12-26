@@ -5,7 +5,7 @@ import {
   CONTACT_HERO_LANGUAGES,
   type ContentLang,
   type ContactHeroText,
-} from '../../lib/contactHero';
+} from '../../../../shared/contactHero';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { contactHeroDefaults } from '../../../../shared/contactHero';
 

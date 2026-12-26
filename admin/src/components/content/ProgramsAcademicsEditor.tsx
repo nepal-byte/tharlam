@@ -6,7 +6,7 @@ import {
   PROGRAMS_ACADEMICS_LANGUAGES,
   type ContentLang,
   type ProgramsAcademicsText,
-} from '../../lib/programsAcademics';
+} from '../../../../shared/programsAcademics';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
 import { programsAcademicsDefaults } from '../../../../shared/programsAcademics';
 

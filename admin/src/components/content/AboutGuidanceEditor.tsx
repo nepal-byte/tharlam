@@ -5,7 +5,7 @@ import {
   ABOUT_GUIDANCE_LANGUAGES,
   type ContentLang,
   type AboutGuidanceText,
-} from '../../lib/aboutGuidance';
+} from '../../../../shared/aboutGuidance';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { aboutGuidanceDefaults } from '../../../../shared/aboutGuidance';
 

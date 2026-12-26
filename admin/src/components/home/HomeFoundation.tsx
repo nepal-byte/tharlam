@@ -1,4 +1,4 @@
-import type { ContentLang, FoundationText } from '../../lib/homeFoundation';
+import type { ContentLang, FoundationText } from '../../../../shared/homeFoundation';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

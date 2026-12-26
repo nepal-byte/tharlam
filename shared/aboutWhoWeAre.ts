@@ -1,7 +1,5 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { HOME_INTRO_LANGUAGES, type ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang };
 
 export const ABOUT_WHO_WE_ARE_LANGUAGES = HOME_INTRO_LANGUAGES;
@@ -53,90 +51,12 @@ export const aboutWhoWeAreDefaults: Record<ContentLang, AboutWhoWeAreText> = {
   },
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
 
-function pickOverride(value: Record<string, unknown>): AboutWhoWeAreOverride {
-  const result: AboutWhoWeAreOverride = {};
-  (['eyebrow', 'title', 'p1', 'p2', 'p3', 'imageLabel'] as const).forEach((field) => {
-    const text = asString(value[field]);
-    if (text !== undefined) result[field] = text;
-  });
-  return result;
-}
 
-export function getAboutWhoWeAreOverrides(): AboutWhoWeAreOverrides {
-  const stored = readSiteContent().aboutWhoWeAre;
-  if (!isRecord(stored)) return {};
 
-  const overrides: AboutWhoWeAreOverrides = {};
-  ABOUT_WHO_WE_ARE_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickOverride(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
 
-export function getAboutWhoWeAreText(lang: ContentLang): AboutWhoWeAreText {
-  const defaults = aboutWhoWeAreDefaults[lang];
-  const override = getAboutWhoWeAreOverrides()[lang];
-  if (!override) return defaults;
-
-  return {
-    eyebrow: override.eyebrow ?? defaults.eyebrow,
-    title: override.title ?? defaults.title,
-    p1: override.p1 ?? defaults.p1,
-    p2: override.p2 ?? defaults.p2,
-    p3: override.p3 ?? defaults.p3,
-    imageLabel: override.imageLabel ?? defaults.imageLabel,
-  };
-}
-
-export function hasAboutWhoWeAreOverride(lang: ContentLang): boolean {
-  return Object.keys(getAboutWhoWeAreOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveAboutWhoWeAreText(lang: ContentLang, text: AboutWhoWeAreText): boolean {
-  const overrides = getAboutWhoWeAreOverrides();
-  overrides[lang] = {
-    eyebrow: text.eyebrow,
-    title: text.title,
-    p1: text.p1,
-    p2: text.p2,
-    p3: text.p3,
-    imageLabel: text.imageLabel,
-  };
-  return writeSiteContent({ ...readSiteContent(), aboutWhoWeAre: overrides });
-}
-
-export function resetAboutWhoWeAreText(lang: ContentLang): boolean {
-  const overrides = getAboutWhoWeAreOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.aboutWhoWeAre;
-  else siteContent.aboutWhoWeAre = overrides;
-  return writeSiteContent(siteContent);
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Who We Are Photo (Shared across languages)
 // ─────────────────────────────────────────────────────────────────────────────
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
-
-export function getAboutWhoWeAreImage(): string | null {
-  const stored = readSiteContent().aboutWhoWeAreImage;
-  return typeof stored === 'string' && IMAGE_DATA_URL.test(stored) ? stored : null;
-}
-
-export function saveAboutWhoWeAreImage(dataUrl: string): boolean {
-  if (!IMAGE_DATA_URL.test(dataUrl)) return false;
-  return writeSiteContent({ ...readSiteContent(), aboutWhoWeAreImage: dataUrl });
-}
-
-export function resetAboutWhoWeAreImage(): boolean {
-  const siteContent = readSiteContent();
-  delete siteContent.aboutWhoWeAreImage;
-  return writeSiteContent(siteContent);
-}

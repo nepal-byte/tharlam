@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { HOME_HERO_DEFAULT_IMAGE, type HomeHeroText } from '../../lib/homeHero';
+import { HOME_HERO_DEFAULT_IMAGE, type HomeHeroText } from '../../../../shared/homeHero';
 
 export default function HomeHero({ content, imageUrl = null }: {
   content: HomeHeroText;

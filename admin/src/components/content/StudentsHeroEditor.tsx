@@ -6,7 +6,7 @@ import {
   STUDENTS_HERO_LANGUAGES,
   type ContentLang,
   type StudentsHeroText,
-} from '../../lib/studentsHero';
+} from '../../../../shared/studentsHero';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
 import { studentsHeroDefaults } from '../../../../shared/studentsHero';
 

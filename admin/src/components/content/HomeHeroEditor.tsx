@@ -7,7 +7,7 @@ import {
   HOME_HERO_LANGUAGES,
   type ContentLang,
   type HomeHeroText,
-} from '../../lib/homeHero';
+} from '../../../../shared/homeHero';
 import { useSingletonText, saveSingletonText, resetSingletonText, useSingletonImage } from '../../lib/contentDb';
 import { homeHeroDefaults } from '../../../../shared/homeHero';
 

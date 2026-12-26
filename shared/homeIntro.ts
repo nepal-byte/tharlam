@@ -1,6 +1,4 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { CONTENT_LANGUAGES, type ContentLang } from './languages';
-export { CONTENT_UPDATED_EVENT };
 
 export type HomeIntroField =
   | 'eyebrow'
@@ -54,70 +52,3 @@ export const homeIntroDefaults: Record<ContentLang, HomeIntroText> = {
     imageLabel: 'སློབ་གྲྭའི་ར་བ།',
   },
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-function pickText(value: Record<string, unknown>): Partial<HomeIntroText> {
-  const result: Partial<HomeIntroText> = {};
-  (Object.keys(homeIntroDefaults.en) as HomeIntroField[]).forEach((field) => {
-    if (typeof value[field] === 'string') result[field] = value[field] as string;
-  });
-  return result;
-}
-
-export function getHomeIntroOverrides(): HomeIntroOverrides {
-  const stored = readSiteContent().homeIntro;
-  if (!isRecord(stored)) return {};
-
-  if (typeof stored.eyebrow === 'string' || typeof stored.p1 === 'string') {
-    return { en: pickText(stored) };
-  }
-
-  const overrides: HomeIntroOverrides = {};
-  HOME_INTRO_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickText(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
-
-export function getHomeIntroText(lang: ContentLang): HomeIntroText {
-  return { ...homeIntroDefaults[lang], ...(getHomeIntroOverrides()[lang] ?? {}) };
-}
-
-export function hasHomeIntroOverride(lang: ContentLang): boolean {
-  return Object.keys(getHomeIntroOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveHomeIntroText(lang: ContentLang, text: HomeIntroText): boolean {
-  const overrides = getHomeIntroOverrides();
-  overrides[lang] = { ...text };
-  return writeSiteContent({ ...readSiteContent(), homeIntro: overrides });
-}
-
-export function resetHomeIntroText(lang: ContentLang): boolean {
-  const overrides = getHomeIntroOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.homeIntro;
-  else siteContent.homeIntro = overrides;
-  return writeSiteContent(siteContent);
-}
-
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
-
-export function getHomeIntroImage(): string | null {
-  const stored = readSiteContent().homeIntroImage;
-  return typeof stored === 'string' && IMAGE_DATA_URL.test(stored) ? stored : null;
-}
-
-export function saveHomeIntroImage(dataUrl: string): boolean {
-  if (!IMAGE_DATA_URL.test(dataUrl)) return false;
-  return writeSiteContent({ ...readSiteContent(), homeIntroImage: dataUrl });
-}
-
-export function resetHomeIntroImage(): boolean {
-  const siteContent = readSiteContent();
-  delete siteContent.homeIntroImage;
-  return writeSiteContent(siteContent);
-}

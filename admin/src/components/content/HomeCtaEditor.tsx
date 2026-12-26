@@ -5,7 +5,7 @@ import {
   HOME_CTA_LANGUAGES,
   type ContentLang,
   type HomeCtaText,
-} from '../../lib/homeCta';
+} from '../../../../shared/homeCta';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { homeCtaDefaults } from '../../../../shared/homeCta';
 

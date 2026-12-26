@@ -1,7 +1,5 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { HOME_INTRO_LANGUAGES, type ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang };
 
 export const DONATE_BANK_LANGUAGES = HOME_INTRO_LANGUAGES;
@@ -141,86 +139,3 @@ export const donateBankDefaults: Record<ContentLang, DonateBankText> = {
     },
   },
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
-
-function pickOverride(value: Record<string, unknown>): DonateBankOverride {
-  const result: DonateBankOverride = {};
-
-  (['eyebrow', 'title', 'localTitle', 'internationalTitle', 'copyBtn', 'copiedBtn'] as const).forEach((field) => {
-    const text = asString(value[field]);
-    if (text !== undefined) result[field] = text;
-  });
-
-  const pickSubRecord = <T extends Record<string, string>>(obj: unknown, keys: (keyof T)[]) => {
-    if (!isRecord(obj)) return undefined;
-    const res: Partial<T> = {};
-    keys.forEach((key) => {
-      const text = asString(obj[key as string]);
-      if (text !== undefined) res[key] = text as any;
-    });
-    return res;
-  };
-
-  result.localTab = pickSubRecord(value.localTab, ['title', 'subtitle']);
-  result.internationalTab = pickSubRecord(value.internationalTab, ['title', 'subtitle']);
-  result.labels = pickSubRecord(value.labels, ['bankName', 'accountName', 'accountNumber', 'branchName', 'swift']);
-  result.localBank = pickSubRecord(value.localBank, ['bankName', 'accountName', 'accountNumber', 'branchName']);
-  result.internationalBank = pickSubRecord(value.internationalBank, ['bankName', 'accountName', 'accountNumber', 'swift']);
-
-  return result;
-}
-
-export function getDonateBankOverrides(): DonateBankOverrides {
-  const stored = readSiteContent().donateBank;
-  if (!isRecord(stored)) return {};
-
-  const overrides: DonateBankOverrides = {};
-  DONATE_BANK_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickOverride(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
-
-export function getDonateBankText(lang: ContentLang): DonateBankText {
-  const defaults = donateBankDefaults[lang];
-  const override = getDonateBankOverrides()[lang];
-  if (!override) return defaults;
-
-  return {
-    eyebrow: override.eyebrow ?? defaults.eyebrow,
-    title: override.title ?? defaults.title,
-    localTab: { ...defaults.localTab, ...override.localTab },
-    internationalTab: { ...defaults.internationalTab, ...override.internationalTab },
-    localTitle: override.localTitle ?? defaults.localTitle,
-    internationalTitle: override.internationalTitle ?? defaults.internationalTitle,
-    copyBtn: override.copyBtn ?? defaults.copyBtn,
-    copiedBtn: override.copiedBtn ?? defaults.copiedBtn,
-    labels: { ...defaults.labels, ...override.labels },
-    localBank: { ...defaults.localBank, ...override.localBank },
-    internationalBank: { ...defaults.internationalBank, ...override.internationalBank },
-  };
-}
-
-export function hasDonateBankOverride(lang: ContentLang): boolean {
-  return Object.keys(getDonateBankOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveDonateBankText(lang: ContentLang, text: DonateBankText): boolean {
-  const overrides = getDonateBankOverrides();
-  overrides[lang] = text;
-  return writeSiteContent({ ...readSiteContent(), donateBank: overrides });
-}
-
-export function resetDonateBankText(lang: ContentLang): boolean {
-  const overrides = getDonateBankOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.donateBank;
-  else siteContent.donateBank = overrides;
-  return writeSiteContent(siteContent);
-}

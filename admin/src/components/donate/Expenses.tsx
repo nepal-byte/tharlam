@@ -1,4 +1,4 @@
-import type { ContentLang, ExpensesText as ExpensesData } from '../../lib/expenses';
+import type { ContentLang, ExpensesText as ExpensesData } from '../../../../shared/expenses';
 
 const fonts: Record<ContentLang, React.CSSProperties> = {
   en: {},

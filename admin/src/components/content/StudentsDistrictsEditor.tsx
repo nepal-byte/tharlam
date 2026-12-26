@@ -5,7 +5,7 @@ import {
   STUDENTS_DISTRICTS_LANGUAGES,
   type ContentLang,
   type StudentsDistrictsText,
-} from '../../lib/studentsDistricts';
+} from '../../../../shared/studentsDistricts';
 import { useSingletonText, saveSingletonText, resetSingletonText } from '../../lib/contentDb';
 import { studentsDistrictsDefaults } from '../../../../shared/studentsDistricts';
 

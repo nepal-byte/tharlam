@@ -1,7 +1,5 @@
-import { readSiteContent, writeSiteContent, CONTENT_UPDATED_EVENT } from './contentStore';
 import { HOME_INTRO_LANGUAGES, type ContentLang } from './homeIntro';
 
-export { CONTENT_UPDATED_EVENT };
 export type { ContentLang };
 
 export const GALLERY_LANGUAGES = HOME_INTRO_LANGUAGES;
@@ -146,129 +144,12 @@ export const galleryDefaults: Record<ContentLang, GalleryText> = {
   },
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
-const asString = (value: unknown): string | undefined =>
-  typeof value === 'string' ? value : undefined;
 
-function pickOverride(value: Record<string, unknown>): GalleryOverride {
-  const result: GalleryOverride = {};
 
-  if (isRecord(value.hero)) {
-    const hero: GalleryHeroOverride = {};
-    (['eyebrow', 'title1', 'title2', 'body', 'imageLabel'] as const).forEach((field) => {
-      const text = asString((value.hero as Record<string, unknown>)[field]);
-      if (text !== undefined) hero[field] = text;
-    });
-    result.hero = hero;
-  }
 
-  if (isRecord(value.categories)) {
-    const cats: Partial<Record<CategoryKey, string>> = {};
-    CATEGORY_KEYS.forEach((key) => {
-      const text = asString((value.categories as Record<string, unknown>)[key]);
-      if (text !== undefined) cats[key] = text;
-    });
-    result.categories = cats;
-  }
 
-  if (Array.isArray(value.items)) {
-    result.items = value.items.map(asString);
-  }
-
-  return result;
-}
-
-export function getGalleryOverrides(): GalleryOverrides {
-  const stored = readSiteContent().gallery;
-  if (!isRecord(stored)) return {};
-
-  const overrides: GalleryOverrides = {};
-  GALLERY_LANGUAGES.forEach(({ id }) => {
-    if (isRecord(stored[id])) overrides[id] = pickOverride(stored[id] as Record<string, unknown>);
-  });
-  return overrides;
-}
-
-export function getGalleryText(lang: ContentLang): GalleryText {
-  const defaults = galleryDefaults[lang];
-  const override = getGalleryOverrides()[lang];
-  if (!override) return defaults;
-
-  const heroOverride = override.hero ?? {};
-  const catsOverride = override.categories ?? {};
-
-  return {
-    hero: {
-      eyebrow: heroOverride.eyebrow ?? defaults.hero.eyebrow,
-      title1: heroOverride.title1 ?? defaults.hero.title1,
-      title2: heroOverride.title2 ?? defaults.hero.title2,
-      body: heroOverride.body ?? defaults.hero.body,
-      imageLabel: heroOverride.imageLabel ?? defaults.hero.imageLabel,
-    },
-    categories: CATEGORY_KEYS.reduce((acc, key) => {
-      acc[key] = catsOverride[key] ?? defaults.categories[key];
-      return acc;
-    }, {} as Record<CategoryKey, string>),
-    items: Array.from({ length: GALLERY_ITEM_COUNT }, (_, i) => {
-      return override.items?.[i] ?? defaults.items[i];
-    }),
-  };
-}
-
-export function hasGalleryOverride(lang: ContentLang): boolean {
-  return Object.keys(getGalleryOverrides()[lang] ?? {}).length > 0;
-}
-
-export function saveGalleryText(lang: ContentLang, text: GalleryText): boolean {
-  const overrides = getGalleryOverrides();
-  overrides[lang] = {
-    hero: text.hero,
-    categories: text.categories,
-    items: [...text.items],
-  };
-  return writeSiteContent({ ...readSiteContent(), gallery: overrides });
-}
-
-export function resetGalleryText(lang: ContentLang): boolean {
-  const overrides = getGalleryOverrides();
-  delete overrides[lang];
-  const siteContent = readSiteContent();
-  if (Object.keys(overrides).length === 0) delete siteContent.gallery;
-  else siteContent.gallery = overrides;
-  return writeSiteContent(siteContent);
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Gallery Images
 // ─────────────────────────────────────────────────────────────────────────────
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/;
-
-export function getGalleryImages(): (string | null)[] {
-  const stored = readSiteContent().galleryImages;
-  return Array.from({ length: GALLERY_ITEM_COUNT }, (_, index) => {
-    const value = isRecord(stored) ? stored[String(index)] : null;
-    return typeof value === 'string' && IMAGE_DATA_URL.test(value) ? value : null;
-  });
-}
-
-export function saveGalleryImage(index: number, dataUrl: string): boolean {
-  if (!IMAGE_DATA_URL.test(dataUrl)) return false;
-  const stored = readSiteContent().galleryImages;
-  const next: Record<string, unknown> = isRecord(stored) ? { ...stored } : {};
-  next[String(index)] = dataUrl;
-  return writeSiteContent({ ...readSiteContent(), galleryImages: next });
-}
-
-export function resetGalleryImage(index: number): boolean {
-  const siteContent = readSiteContent();
-  const stored = siteContent.galleryImages;
-  if (isRecord(stored)) {
-    const next: Record<string, unknown> = { ...stored };
-    delete next[String(index)];
-    if (Object.keys(next).length === 0) delete siteContent.galleryImages;
-    else siteContent.galleryImages = next;
-  }
-  return writeSiteContent(siteContent);
-}
