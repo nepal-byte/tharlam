@@ -4,6 +4,7 @@ import Section from '../Section';
 import { useLanguage } from '../../i18n';
 import { useContactInfoText } from '../../lib/contactInfoAndForm';
 import { submitContactMessage } from '../../lib/contentDb';
+import { executeRecaptcha } from '../../lib/recaptcha';
 
 const subjectOptions = ['general', 'admission', 'programs', 'visit', 'other'];
 
@@ -36,7 +37,13 @@ export default function ContactInfoAndForm() {
     }
     setSubmitting(true);
     setSubmitError('');
-    const message = await submitContactMessage({ ...formData, locale: lang });
+    const recaptchaToken = await executeRecaptcha('contact_form');
+    if (!recaptchaToken) {
+      setSubmitting(false);
+      setSubmitError('Security check failed. Please reload the page and try again.');
+      return;
+    }
+    const message = await submitContactMessage({ ...formData, locale: lang, recaptchaToken });
     setSubmitting(false);
     if (message) {
       setSubmitError(message);

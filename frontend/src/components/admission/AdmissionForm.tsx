@@ -4,6 +4,7 @@ import Section from '../Section';
 import { useLanguage } from '../../i18n';
 import { useAdmissionFormText } from '../../lib/admissionForm';
 import { submitAdmissionApplication } from '../../lib/contentDb';
+import { executeRecaptcha } from '../../lib/recaptcha';
 
 const gradeOptions = ['prePrimary', 'primary', 'secondary'];
 
@@ -37,7 +38,13 @@ export default function AdmissionForm() {
     }
     setSubmitting(true);
     setSubmitError('');
-    const message = await submitAdmissionApplication({ ...formData, locale: lang });
+    const recaptchaToken = await executeRecaptcha('admission_form');
+    if (!recaptchaToken) {
+      setSubmitting(false);
+      setSubmitError('Security check failed. Please reload the page and try again.');
+      return;
+    }
+    const message = await submitAdmissionApplication({ ...formData, locale: lang, recaptchaToken });
     setSubmitting(false);
     if (message) {
       setSubmitError(message);
