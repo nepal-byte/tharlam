@@ -5,6 +5,7 @@
   "buildCommand": "npm --prefix frontend run build && npm --prefix admin run build && mkdir -p frontend/dist/admin && cp -R admin/dist/. frontend/dist/admin/",
   "outputDirectory": "frontend/dist",
   "rewrites": [
+    { "source": "/api/flowconsent/:path*", "destination": "/api/flowconsent/:path*" },
     { "source": "/admin/assets/:path*", "destination": "/admin/assets/:path*" },
     { "source": "/admin", "destination": "/admin/index.html" },
     { "source": "/admin/:path*", "destination": "/admin/index.html" },

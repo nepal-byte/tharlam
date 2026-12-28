@@ -21,6 +21,7 @@ jobs:
         working-directory: admin
         run: |
           npm ci
+          npm audit --audit-level=high --omit=dev
           npm run typecheck
           npx vitest list
           npm test
@@ -41,6 +42,7 @@ jobs:
         working-directory: frontend
         run: |
           npm ci
+          npm audit --audit-level=high --omit=dev
           npm run typecheck
           npx vitest list
           npm test

@@ -25,7 +25,7 @@ const FLOWCONSENT = {
     "consent_version": "1.0",
     "language": {
       "urlParamName": "lang",
-      "defaultLanguage": "fr",
+      "defaultLanguage": "en",
       "detectionMethod": "browser",
       "urlPathPosition": 0,
       "defaultLanguagePaths": [
@@ -36,13 +36,13 @@ const FLOWCONSENT = {
     "description": null,
     "buttons": {
       "accept": {
-        "text": ""
+        "text": "Accept all"
       },
       "reject": {
-        "text": ""
+        "text": "Reject all"
       },
       "preferences": {
-        "text": ""
+        "text": "Customize"
       }
     },
     "translations": {},
@@ -82,7 +82,7 @@ const FLOWCONSENT = {
     "legal": {
       "company_name": "Tharlam Manjushree School",
       "contact_email": "tharlamacademy@gmail.com",
-      "privacy_policy_url": "https://tharlam.vecel.app/privacy",
+      "privacy_policy_url": "https://tharlam.vercel.app/privacy",
       "legal_notice_url": null
     }
   }

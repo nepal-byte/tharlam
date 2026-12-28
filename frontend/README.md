@@ -34,6 +34,12 @@ Requires `frontend/.env.local` with `VITE_SUPABASE_URL` and
 `VITE_SUPABASE_ANON_KEY` (public values — see the root README), plus optional
 `VITE_SENTRY_DSN` for error monitoring (unset = disabled).
 
+The Contact and Admission forms additionally require
+`VITE_RECAPTCHA_SITE_KEY` (the public reCAPTCHA v3 site key — never put the
+reCAPTCHA *secret* key in any `VITE_*` variable; it lives only in the
+`verify-recaptcha` Supabase Edge Function). Without it, form submissions
+fail closed with a "Security check failed" error.
+
 ```bash
 npm run typecheck   # tsc --noEmit
 npm run build       # production build into dist/
