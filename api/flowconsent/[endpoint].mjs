@@ -430,12 +430,3 @@ const handle = createFlowConsentHandler(() => process.env.FLOWCONSENT_API_KEY);
 export function GET(request) { return handle(request); }
 export function POST(request) { return handle(request); }
 export function OPTIONS(request) { return handle(request); }
-
-// Default Web-standard export for the Build Output API nodejs runtime
-// (see buildCommand in root vercel.json): dispatch by method.
-export default function handler(request) {
-  const method = String(request?.method || "GET").toUpperCase();
-  if (method === "POST") return POST(request);
-  if (method === "OPTIONS") return OPTIONS(request);
-  return GET(request);
-}
