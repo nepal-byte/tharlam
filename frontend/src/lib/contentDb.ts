@@ -278,46 +278,17 @@ export function usePostBySlug(slug: string | undefined): { post: LegacyPost | nu
 }
 
 // ── Form submissions (Pass 8): anon INSERT-only tables (0012). ─────────────
-// reCAPTCHA v3: the caller obtains a token via executeRecaptcha() and passes
-// it here; we verify it server-side (verify-recaptcha Edge Function) BEFORE
-// inserting. Verification failure (or the function being unreachable)
-// blocks the insert — fail closed.
-
-async function verifyRecaptcha(token: string, action: string): Promise<string | null> {
-  try {
-    const { data: session } = await supabase.auth.getSession();
-    const bearer = session?.session?.access_token ?? import.meta.env.VITE_SUPABASE_ANON_KEY;
-    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/verify-recaptcha`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${bearer}`,
-        apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
-      },
-      body: JSON.stringify({ token, action }),
-    });
-    const payload = (await res.json().catch(() => null)) as { valid?: unknown } | null;
-    if (!res.ok || payload?.valid !== true) {
-      throw new Error('reCAPTCHA verification failed');
-    }
-    return null;
-  } catch {
-    return 'reCAPTCHA verification failed';
-  }
-}
-
+// Submissions insert directly; the form components honeypot-check before
+// calling these helpers. (reCAPTCHA verification was removed for now —
+// lib/recaptcha.ts is kept unused for a later re-add.)
 export async function submitContactMessage(input: {
   name: string;
   email: string;
   subject: string;
   message: string;
   locale: ContentLang;
-  recaptchaToken: string;
 }): Promise<string | null> {
-  const verifyError = await verifyRecaptcha(input.recaptchaToken, 'contact_form');
-  if (verifyError) return verifyError;
-  const { recaptchaToken: _token, ...row } = input;
-  const { error } = await supabase.from('contact_messages').insert(row);
+  const { error } = await supabase.from('contact_messages').insert(input);
   return error ? `Could not send your message: ${error.message}` : null;
 }
 
@@ -329,10 +300,7 @@ export async function submitAdmissionApplication(input: {
   email: string;
   phone: string;
   locale: ContentLang;
-  recaptchaToken: string;
 }): Promise<string | null> {
-  const verifyError = await verifyRecaptcha(input.recaptchaToken, 'admission_form');
-  if (verifyError) return verifyError;
   const { error } = await supabase.from('admission_applications').insert({
     student_name: input.studentName,
     age: input.age,
