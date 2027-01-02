@@ -2,11 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm --prefix frontend install && npm --prefix admin install",
-  "buildCommand": "npm --prefix frontend run build && npm --prefix admin run build && mkdir -p frontend/dist/admin && cp -R admin/dist/. frontend/dist/admin/ && cp -R api frontend/dist/api",
+  "buildCommand": "npm --prefix frontend run build && npm --prefix admin run build && mkdir -p frontend/dist/admin && cp -R admin/dist/. frontend/dist/admin/ && mkdir -p .vercel/output/static \".vercel/output/functions/api/flowconsent/[endpoint].func\" && cp -R frontend/dist/. .vercel/output/static/ && cp \"api/flowconsent/[endpoint].mjs\" \".vercel/output/functions/api/flowconsent/[endpoint].func/index.mjs\" && printf '{\"runtime\":\"nodejs\",\"handler\":\"index.mjs\"}\\n' > \".vercel/output/functions/api/flowconsent/[endpoint].func/.vc-config.json\" && printf '%s' '{\"version\":3,\"routes\":[{\"src\":\"^/api/flowconsent/([^/]+)$\",\"dest\":\"/api/flowconsent/[endpoint]\"},{\"handle\":\"filesystem\"},{\"src\":\"^/admin(/.*)?$\",\"dest\":\"/admin/index.html\"},{\"src\":\"/(.*)\",\"dest\":\"/index.html\"}]}' > .vercel/output/config.json",
   "outputDirectory": "frontend/dist",
-  "functions": {
-    "api/flowconsent/[endpoint].mjs": { "maxDuration": 10 }
-  },
   "rewrites": [
     { "source": "/api/flowconsent/:path*", "destination": "/api/flowconsent/:path*" },
     { "source": "/admin/assets/:path*", "destination": "/admin/assets/:path*" },
